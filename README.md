@@ -32,12 +32,12 @@ COS30049_log_anomaly_detection_app/  # Repository root folder
             components/              # Reusable widgets (tables, charts, etc)
             hooks/                   # Custom react hooks (events for log parsing)
             services/                # FastAPI configurations for backend access
-            App.jsx                  # Main dashboard layout manager
-            main.jsx                 # The frontend entry point for DOM mount
+            App.tsx                  # Main dashboard layout manager
+            main.tsx                 # The frontend entry point for DOM mount
         index.html                   # Application root and HTML startup
         package.json                 # Scripts, dependencies, and metadata
         vite.config.js               # Plugin and building configuration
     
     backend/                         # Pending database for persistence
 ```
-Both the App.css and index.css can be removed once we create global stylesheets 📝
+Both the App.tsx and index.tsx can be removed once we create global stylesheets 📝
