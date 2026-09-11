@@ -1,0 +1,16 @@
+# Python runtime caches
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Distribution and build metadata
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Local virtual environments
+.venv/
+venv/
+ENV/

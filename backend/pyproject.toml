@@ -1,0 +1,61 @@
+# === Build Configuration ===
+[build-system]
+requires = ["setuptools>=61.0.0", "wheel", "cmake>=3.14", "scikit-build-core"]
+build-backend = "setuptools.build_meta"
+
+# === Project Metadata ===
+[project]
+name = "anomalous"
+version = "0.1.0"
+description = "Localized log-parser powered by a custom Low-Rank Adaption network defense agent."
+readme = "README.md"
+requires-python = ">=3.14"
+license = { text = "MIT" }
+classifiers = [
+    "Development Status :: Alpha",
+    "Programming Language :: Python :: 3.14",
+    "Framework :: FastAPI",
+    "Intended Audience :: Education",
+    "Topic :: Autonomous Log Parsing :: Network Security",
+]
+
+# === Runtime Configuration ===
+# These packages are installed automatically when a user runs `pip install .`
+dependencies = [
+    # Server Hosting (serves API to frontend functionality)
+    "fastapi>=0.115.0",             # Asynchronous API engine (v2 only for Python 3.14 support)
+    "uvicorn[standard]>=0.30.0",    # Local server to host the local FastAPI endpoints
+    "pydantic>=2.12.0",             # Type-safe data validation (to prevent Python 3.14 v1 compatibility crashes)
+    "anyio>=4.0.0",                 # Manages asynchronous thread pools so local model inference won't block the API
+
+    # Local AI Models
+    "llama-cpp-python>=0.3.34",     # Python bindings for llama.cpp (runs quantized GGUF models at native C++ speeds)
+
+    # Persistence Handlers
+    "watchdog>=6.0.0",              # Asynchronous OS filesystem listener for managing persistent storage of log files
+    "pyyaml>=6.0.2",                # Native serialization for uniform YAML config files (for persistent settings)
+
+    # Terminal Interfaces
+    "rich>=14.2.0",                 # Visual formatting for terminal scripts (mapped to Python 3.14)
+    "typer>=0.12.0",                # Pydantic and Rich friendly CLI builder (allows Pydantic v2 with Python 3.14)
+]
+
+# === Command Line Interface ===
+[project.scripts]
+anomalous = "cli:main"
+
+# === Optional Development Tools ===
+# Installed optionally via `pip install -e .[dev]` for developers
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",                # Highly scalable automated testing framework
+    "ruff>=0.3.0",                  # Strict code formatter to keep codebase clean
+]
+
+# === Package Discovery ===
+[tool.setuptools]
+py-modules = ["cli"]                # Explicitly registers the standalone cli.py module
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["tools*"]                # Tells setuptools to track the relevant directories
