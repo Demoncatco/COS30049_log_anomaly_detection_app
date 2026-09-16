@@ -14,3 +14,6 @@ dist/
 .venv/
 venv/
 ENV/
+
+# Testing cache data
+.pipeline_cache/

@@ -1,123 +1,117 @@
 import csv
 import re
+from enum import Enum
 from pathlib import Path
-from typing import List, Optional
+from typing import Optional
 import typer
 from rich.console import Console
-from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, TaskProgressColumn
+from rich.progress import Progress, SpinnerColumn, TextColumn
 from rich.table import Table
 
-# Initialize the Typer app and the Rich console for terminal styling
-cli = typer.Typer(help="Anomalous Log Processing Engine")
+# Structural signature matching the command scaffold system in cli.py
+cli = typer.Typer(help="🧹 High-throughput streaming engine for cleaning unstructured logs.")
 console = Console()
 
-@cli.command()
-def parse_logs(
-    input_file: Path = typer.Argument(..., help="The path to the messy text log file you want to read."),
-    output_file: Path = typer.Argument(..., help="The path where the clean CSV file should be saved."),
-    columns: list[str] = typer.Option(
-        None,  # Defaults to None so we can safely load fallbacks inside the function
-        "--column", "-c", 
-        help="Custom headers for your CSV. Add multiple like: -c time -c error"
-    ),
-    keywords: Optional[list[str]] = typer.Option(
-        None, 
-        "--find", "-f", 
-        help="Fuzzy search terms. Filters logs to rows matching these words (case-insensitive)."
-    )
+class DefaultPreset(str, Enum):
+    VPC = "vpc"
+    W3C = "w3c"
+    GENERIC = "generic"
+
+# Low-overhead structure layouts to save developers manually passing 10+ column names
+PRESET_COLUMNS = {
+    DefaultPreset.VPC: ["version", "account_id", "interface_id", "src_addr", "dst_addr", "src_port", "dst_port", "protocol", "packets", "bytes", "start_time", "end_time", "action", "log_status"],
+    DefaultPreset.W3C: ["date", "time", "client_ip", "username", "server_ip", "port", "method", "uri", "status", "bytes"],
+    DefaultPreset.GENERIC: ["timestamp", "level", "message"]
+}
+
+@cli.command("clean")
+def clean(
+    input_file: Path = typer.Option(..., "--input", "-i", help="The path to the messy text log file."),
+    output_file: Path = typer.Option(..., "--output", "-o", help="Target output file trajectory for the cleaned CSV."),
+    preset: DefaultPreset = typer.Option(DefaultPreset.GENERIC, "--preset", "-p", help="Predefined network log layout structure."),
+    keywords: Optional[list[str]] = typer.Option(None, "--find", "-f", help="Fuzzy filter terms. Retains rows matching these words (case-insensitive).")
 ):
     """
-    Transforms unstructured log files into structured CSVs with custom filters.
+    Transforms unstructured log files into cleanly parsed, structurally consistent CSV datasets.
+    Streams line-by-line to preserve low-end hardware memory.
     """
-    # Fallback default columns if the user did not pass custom -c flags
-    if not columns:
-        columns = ["timestamp", "level", "message"]
-
-    # 1. Validation Checks
     if not input_file.exists():
-        console.print(f"[bold red]Error:[/] The log file '{input_file}' was not found.")
+        console.print(f"[bold red]Error:[/] Targeting non-existent directory profile: '{input_file}'")
         raise typer.Exit(code=1)
 
-    # Compile fuzzy search patterns
+    # Use the column template derived from the user's selected preset
+    columns = PRESET_COLUMNS[preset]
+
+    # Pre-compile regex filters if user specifies fuzzy query strings
     search_pattern = None
     if keywords:
-        # Join words with '|' (regex OR operator) and make it case-insensitive
         joined_keywords = "|".join(re.escape(k) for k in keywords)
         search_pattern = re.compile(joined_keywords, re.IGNORECASE)
 
-    # Read and filter Logs
-    matched_lines = []
-    
-    # We display non-blocking progress bar while scanning files
-    with Progress(
-        SpinnerColumn(),
-        TextColumn("[progress.description]{task.description}"),
-        BarColumn(),
-        TaskProgressColumn(),
-        console=console
-    ) as progress:
+    console.print(f"[bold green]🚀 Initializing cleaner pipeline...[/] Target Preset: [cyan]{preset.value}[/]")
+
+    total_written = 0
+
+    # Stream handling context block: opens both files simultaneously to pipe lines iteratively
+    with open(input_file, "r", encoding="utf-8", errors="ignore") as infile, \
+         open(output_file, "w", newline="", encoding="utf-8") as outfile:
         
-        task = progress.add_task("[cyan]Scanning log files...", total=None)
-        
-        with open(input_file, "r", encoding="utf-8", errors="ignore") as infile:
+        writer = csv.writer(outfile)
+        writer.writerow(columns)  # Append structural schema column definitions
+
+        # Lightweight non-blocking spinner visualization UI context
+        with Progress(
+            SpinnerColumn(),
+            TextColumn("[progress.description]{task.description}"),
+            transient=True
+        ) as progress:
+            task = progress.add_task(description="Streaming and refining log arrays...", total=None)
+
+            # Core processing circuit loop
             for line in infile:
-                # Strip out whitespace from the edges of the text line
                 clean_line = line.strip()
                 if not clean_line:
                     continue
-                
-                # Skip lines that don't match fuzzy search words (if provided)
+
+                # Execute regex evaluation to ditch non-matching string patterns early
                 if search_pattern and not search_pattern.search(clean_line):
                     continue
-                
-                matched_lines.append(clean_line)
-        
-        progress.update(task, completed=100, description="[green]Scan complete!")
 
-    # Early escape if nothing matched the search criteria
-    if not matched_lines:
-        console.print("[yellow]No log lines matched those search filters![/yellow]")
+                # Tokenize layout strings using common dividers (spaces, brackets, commas)
+                parts = [p for p in re.split(r'[\s\[\]\(\),]+', clean_line) if p]
+                if not parts:
+                    continue
+
+                # Equalize token arrays to guarantee strict column width properties
+                row_data = []
+                for i in range(len(columns)):
+                    if i < len(parts):
+                        # For the final column block, cleanly merge remaining trail strings
+                        if i == len(columns) - 1 and len(parts) > len(columns):
+                            row_data.append(" ".join(parts[i:]))
+                        else:
+                            row_data.append(parts[i])
+                    else:
+                        row_data.append("N/A")  # Backfill missing fragments safely
+
+                writer.writerow(row_data)
+                total_written += 1
+                progress.advance(task)
+
+    # Early escape if dataset matching criteria outputted zero rows
+    if total_written == 0:
+        console.print("[bold yellow]⚠️  Pipeline completed, but no rows matched the search parameters.[/]")
         raise typer.Exit()
 
-    # Data extraction logic 
-    # Split lines by common log characters (brackets, spaces, tabs)
-    structured_rows = []
-    for line in matched_lines:
-        # Split by spaces, brackets, or commas, filtering out empty snippets
-        parts = [p for p in re.split(r'[\s\[\]\(\),]+', line) if p]
-        
-        # Ensure our extracted data row perfectly matches the length of the requested CSV columns
-        row_dict = {}
-        for i, col_name in enumerate(columns):
-            if i < len(parts):
-                row_dict[col_name] = parts[i]
-            else:
-                # Fill in empty space if the log line was shorter than the requested columns
-                row_dict[col_name] = "N/A" 
-        
-        # Append any leftover text to the final column safely without corrupting the initial extraction
-        if len(parts) > len(columns):
-            leftover_text = " ".join(parts[len(columns):])
-            row_dict[columns[-1]] = f"{row_dict[columns[-1]]} {leftover_text}"
-            
-        structured_rows.append(row_dict)
+    # Success dashboard generation
+    console.print(f"\n[bold green]✨ Success![/] Cleaned and structured [cyan]{total_written}[/] records.")
 
-    # Write data to CSV
-    with open(output_file, "w", newline="", encoding="utf-8") as outfile:
-        writer = csv.DictWriter(outfile, fieldnames=columns)
-        writer.writeheader()
-        writer.writerows(structured_rows)
-
-    # Render success screen
-    console.print(f"\n[bold green]✓ Successfully processed {len(structured_rows)} rows![/bold green]\n")
+    summary_table = Table(title="Data Extraction Context Matrix", show_header=True)
+    summary_table.add_column("Property Profile", style="cyan")
+    summary_table.add_column("Assigned System Metadata Values", style="yellow")
     
-    summary_table = Table(title="CSV Generation Summary", show_header=True, header_style="bold magenta")
-    summary_table.add_column("Output Path", style="dim")
-    summary_table.add_column("Columns Saved", style="cyan")
-    summary_table.add_column("Active Filters", style="yellow")
-
-    active_filters = ", ".join(keywords) if keywords else "None (kept all rows)"
-    columns_preview = ", ".join(columns)
+    summary_table.add_row("Output Path Target", str(output_file.resolve()))
+    summary_table.add_row("Assigned Schema Columns", f"{len(columns)} keys ({', '.join(columns[:3])}...)")
+    summary_table.add_row("Applied Keyword Filter Rules", ", ".join(keywords) if keywords else "None (Processed all lines)")
     
-    summary_table.add_row(str(output_file), columns_preview, active_filters)
     console.print(summary_table)
