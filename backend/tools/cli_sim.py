@@ -8,54 +8,109 @@ from typing import Generator
 import typer
 from rich.console import Console
 from rich.progress import Progress, SpinnerColumn, TextColumn
+from cli import format_local_path
 
 # Structural signature matching the command scaffold system in cli.py
 cli = typer.Typer(help="🎰 Synthetic network traffic generator engine.")
 console = Console()
 
 class LogStyle(str, Enum):
-    VPC = "vpc"
-    W3C = "w3c"
+    VPC = "vpc"             # Cloud space-separated format
+    W3C = "w3c"             # Standard web proxy CSV format
+    CLF = "clf"             # Apache/Nginx standard format
+    SYSLOG = "syslog"       # RFC 5424 infrastructure format
+    SIEM = "siem"           # Structured JSON for SIEM format
 
-# Static realistic pool constants to avoid high-overhead dynamic dependencies
-IP_POOL = [f"192.168.1.{i}" for i in range(10, 250)] + [f"10.0.0.{i}" for i in range(5, 50)]
-EXT_IP_POOL = ["8.8.8.8", "1.1.1.1", "93.184.216.34", "203.0.113.50", "198.51.100.42"]
-DOMAINS = ["/api/v1/login", "/index.html", "/assets/main.css", "/api/v3/metrics", "/download/patch.exe"]
-USERS = ["msmith", "jdoe", "alink", "rkumar", "anon_guest"]
+# Expanded realistic asset pools to maximize benign entropy
+IP_POOL = [f"192.168.1.{i}" for i in range(10, 250)] + [f"10.0.0.{i}" for i in range(5, 150)]
+EXT_IP_POOL = [
+    "8.8.8.8", "1.1.1.1", "93.184.216.34", "203.0.113.50", "198.51.100.42",
+    "142.250.190.46", "34.120.121.22", "52.204.91.13", "13.224.2.11", "185.199.108.153"
+]
+DOMAINS = [
+    "/index.html", "/assets/main.css", "/assets/bundle.js", "/api/v1/login", 
+    "/api/v3/metrics", "/download/patch.exe", "/favicon.ico", "/images/logo.png",
+    "/api/v2/user/profile", "/docs/index.html", "/static/fonts/roboto.woff2"
+]
+USERS = ["msmith", "jdoe", "alink", "rkumar", "anon_guest", "bwilson", "tlee", "kgarcia"]
+HOSTNAMES = ["edge-router-01", "core-switch-02", "srv-prod-web01", "srv-prod-db01", "fw-gateway-hq"]
 
 def generate_row(style: LogStyle) -> str:
     """
-    Generates a single structured string row representing network traffic.
-    Keeps memory footprints low by processing strings step-by-step.
+    Generates a high-entropy string row representing standard network traffic.
+    Maintains extreme structural validity for normal, non-anomalous system events.
     """
     now_ts = int(time.time())
     src_ip = random.choice(IP_POOL)
     dst_ip = random.choice(EXT_IP_POOL)
+    user = random.choice(USERS)
+    uri = random.choice(DOMAINS)
+    
+    # Randomize regular enterprise networking ports
+    sport = random.randint(32768, 61000)
+    dport = random.choice([80, 443, 22, 53, 445, 3389, 8080])
     
     if style == LogStyle.VPC:
-        # Standard cloud VPC structure: version, account, eni, src, dst, sport, dport, proto, pkts, bytes, start, end, action, status
-        sport = random.randint(32768, 61000)
-        dport = random.choice([80, 443, 22, 53])
-        proto = 6 if dport != 53 else 17 # TCP vs UDP
-        packets = random.randint(1, 150)
-        bytes_sent = packets * random.randint(40, 1460)
-        action = "ACCEPT" if dport in [80, 443, 53] else random.choice(["ACCEPT", "REJECT"])
-        return f"2 123456789012 eni-0a1b2c3d {src_ip} {dst_ip} {sport} {dport} {proto} {packets} {bytes_sent} {now_ts} {now_ts+10} {action} OK"
+        # Standard cloud VPC protocol routing rules (TCP=6, UDP=17)
+        proto = 17 if dport == 53 else 6
+        packets = random.randint(5, 350)
+        bytes_sent = packets * random.randint(64, 1420)
+        # Normal operations always result in an ACCEPT state under regular rules
+        return f"2 123456789012 eni-0a1b2c3d {src_ip} {dst_ip} {sport} {dport} {proto} {packets} {bytes_sent} {now_ts} {now_ts+random.randint(1,15)} ACCEPT OK"
 
     elif style == LogStyle.W3C:
-        # Standard web proxy CSV structure: date time c-ip cs-username s-ip s-port cs-method cs-uri-stem sc-status sc-bytes
+        # Convert to standard space-separated syntax representation
         date_str = time.strftime("%Y-%m-%d")
         time_str = time.strftime("%H:%M:%S")
-        user = random.choice(USERS)
-        uri = random.choice(DOMAINS)
-        status = random.choice([200, 200, 200, 304, 401, 404])
-        bytes_sent = random.randint(250, 500000)
-        return f"{date_str},{time_str},{src_ip},{user},{dst_ip},8080,GET,{uri},{status},{bytes_sent}"
+        status = random.choice([200, 200, 200, 204, 301, 304, 404])
+        bytes_sent = random.randint(120, 154000)
+        method = random.choice(["GET", "GET", "GET", "POST", "PUT"])
+        return f"{date_str} {time_str} {src_ip} {user} {dst_ip} {dport} {method} {uri} {status} {bytes_sent}"
+
+    elif style == LogStyle.CLF:
+        # Common Log Format (CLF) space delimited syntax layout mapping
+        clf_time = time.strftime("%d/%b/%Y:%H:%M:%S +0000", time.gmtime())
+        status = random.choice([200, 200, 301, 304, 404])
+        bytes_sent = random.randint(45, 82000)
+        method = random.choice(["GET", "GET", "POST"])
+        return f'{src_ip} - - [{clf_time}] "{method} {uri} HTTP/1.1" {status} {bytes_sent}'
+
+    elif style == LogStyle.SYSLOG:
+        # Massive entropy boost via multi-process OS event text simulations
+        syslog_time = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
+        proc_id = random.randint(100, 9999)
+        pri = random.choice([13, 29, 30, 85, 86])
+        hostname = random.choice(HOSTNAMES)
+        app = random.choice(["sshd", "kernel", "sudo", "systemd", "dhcpd", "crond"])
+        
+        # Map realistic, benign enterprise operation events
+        normal_os_events = {
+            "sshd": f"Connection closed by authenticating user {user} {src_ip} port {sport} [preauth]",
+            "kernel": f"bpf: Simple network filter engine attached to device eth0 successfully",
+            "sudo": f"{user} : TTY=pts/0 ; PWD=/home/{user} ; USER=root ; COMMAND=/usr/bin/systemctl status nginx",
+            "systemd": "Time has been successfully synchronized with the global NTP pool network server.",
+            "dhcpd": f"DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link",
+            "crond": f"pam_unix(cron:session): session opened for user root by (uid=0)"
+        }
+        return f"<{pri}>1 {syslog_time} {hostname} {app} {proc_id} EVNT_{random.randint(1000,9999)} - {normal_os_events[app]}"
+
+    elif style == LogStyle.SIEM:
+        # Protocol layer details are bound directly to port selections for high realism
+        transport_type = "udp" if dport in [53] else "tcp"
+        payload = {
+            "@timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "source": {"ip": src_ip, "port": sport},
+            "destination": {"ip": dst_ip, "port": dport},
+            "network": {"transport": transport_type, "bytes": random.randint(40, 2048000)},
+            "user": {"name": user},
+            "event": {"dataset": "firewall.log", "outcome": "success"}
+        }
+        return json.dumps(payload)
 
 def stream_logs(style: LogStyle, count: int) -> Generator[str, None, None]:
     """
     Python Generator yielding single logs one-by-one.
-    Ensures low-end hardware can generate 10,000,000 logs using virtually zero RAM.
+    Ensures low-end hardware can generate 10,000,000 logs using minimal RAM.
     """
     for _ in range(count):
         yield generate_row(style)
@@ -71,24 +126,17 @@ def generate(
     """
     console.print(f"[bold green]🚀 Initializing simulation...[/] Style: [cyan]{style.value}[/], Records: [cyan]{count}[/]")
 
-    # Open standard buffer stream (writes incrementally to file rather than stuffing RAM)
     with open(output, "w", encoding="utf-8", newline="") as f:
-        # Pre-append header definition if output target is specifically a CSV style
+        # The JSON, CLF, and Syslog structures do not use a tabular text header row in raw logs
         if style == LogStyle.W3C:
-            f.write("date,time,client_ip,username,server_ip,port,method,uri,status,bytes\n")
-        else:
+            f.write("date time client_ip username server_ip port method uri status bytes\n")
+        elif style == LogStyle.VPC:
             f.write("version account_id interface_id src_addr dst_addr src_port dst_port protocol packets bytes start_time end_time action log_status\n")
 
-        # Hardware friendly UI progress loop
-        with Progress(
-            SpinnerColumn(),
-            TextColumn("[progress.description]{task.description}"),
-            transient=True
-        ) as progress:
+        with Progress(SpinnerColumn(), TextColumn("[progress.description]{task.description}"), transient=True) as progress:
             task = progress.add_task(description="Generating records...", total=count)
-            
             for row in stream_logs(style, count):
                 f.write(row + "\n")
                 progress.advance(task)
 
-    console.print(f"[bold green]✨ Success![/] Output file rendered securely at: [yellow]{output.resolve()}[/]")
+    console.print(f"[bold green]✨ Success![/] Output file rendered at: [yellow]{format_local_path(output)}[/]")

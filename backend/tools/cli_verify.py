@@ -10,28 +10,65 @@ cli = typer.Typer(help="🔍 Validation pipeline tool for tokenizer data integri
 console = Console()
 
 class LogStyle(str, Enum):
-    VPC = "vpc"
-    W3C = "w3c"
+    VPC = "vpc"             # Cloud space-separated format
+    W3C = "w3c"             # Standard web proxy CSV format
+    CLF = "clf"             # Apache/Nginx standard format
+    SYSLOG = "syslog"       # RFC 5424 infrastructure format
+    SIEM = "siem"           # Structured JSON for SIEM format
 
-def check_vpc_line(row_idx: int, line: str) -> str | None:
-    """Validates raw text space-separated VPC line structure."""
-    parts = line.strip().split(" ")
-    # Standard VPC configuration expects exactly 14 key columns
-    if len(parts) != 14:
-        return f"Line {row_idx}: Invalid metric length (Expected 14 fields, found {len(parts)})"
-    return None
+# Strict structural validation schemas specifying exactly how many fields each CSV layout must contain
+EXPECTED_FIELD_COUNTS = {
+    LogStyle.VPC: 14,
+    LogStyle.W3C: 10,
+    LogStyle.CLF: 7,
+    LogStyle.SYSLOG: 8,
+    LogStyle.SIEM: 10
+}
 
-def check_w3c_line(row_idx: int, row: list[str]) -> str | None:
-    """Validates CSV parsed W3C row values and data properties."""
-    # Standard W3C profile configuration expects exactly 10 metric columns
-    if len(row) != 10:
-        return f"Line {row_idx}: Structural alignment mismatch (Expected 10 fields, found {len(row)})"
+def check_log_row_integrity(row_idx: int, row: list[str], style: LogStyle) -> str | None:
+    """
+    Validates CSV-parsed log structures and data properties based on format constraints.
+    Acts as a strict pre-flight gatekeeper to secure downstream token alignment.
+    """
+    expected_count = EXPECTED_FIELD_COUNTS[style]
     
-    # Low-overhead content syntax evaluation example (HTTP code parsing verification)
-    status_code = row[8]
-    if not status_code.isdigit() or not (100 <= int(status_code) <= 599):
-        return f"Line {row_idx}: Malformed HTTP transaction code found ('{status_code}')"
+    # Core Guardrail 1: Field count confirmation checking column length matching rules
+    if len(row) != expected_count:
+        return f"Line {row_idx}: Structural alignment mismatch (Expected {expected_count} fields, found {len(row)})"
+
+    # Core Guardrail 2: Format-specific deep network data type syntax verification checks
+    if style == LogStyle.W3C:
+        # Validate HTTP status column token property limits
+        status_code = row[8]
+        if status_code != "N/A" and (not status_code.isdigit() or not (100 <= int(status_code) <= 599)):
+            return f"Line {row_idx}: Malformed HTTP status transaction code found ('{status_code}')"
+
+    elif style == LogStyle.CLF:
+        # Validate Apache/Nginx status column integer token matching parameters
+        status_code = row[5]
+        if status_code != "N/A" and (not status_code.isdigit() or not (100 <= int(status_code) <= 599)):
+            return f"Line {row_idx}: Malformed CLF server performance code encountered ('{status_code}')"
+
+    elif style == LogStyle.VPC:
+        # Validate protocol definitions are safe positive whole integers (like TCP=6, UDP=17)
+        protocol = row[7]
+        if protocol != "N/A" and not protocol.isdigit():
+            return f"Line {row_idx}: Invalid VPC network protocol data property type ('{protocol}')"
+
+    elif style == LogStyle.SYSLOG:
+        # Validate syslog priority header properties are integer boundaries
+        priority = row[0]
+        if priority != "N/A" and not priority.isdigit():
+            return f"Line {row_idx}: Malformed infrastructure priority sequence header ('{priority}')"
+
+    elif style == LogStyle.SIEM:
+        # Validate network throughput bytes are cleanly formatted numbers
+        network_bytes = row[6]
+        if network_bytes != "N/A" and not network_bytes.isdigit():
+            return f"Line {row_idx}: Non-numeric data tracking telemetry encountered ('{network_bytes}')"
+
     return None
+
 
 @cli.command("check")
 def check(
@@ -40,6 +77,7 @@ def check(
 ):
     """
     Scans a log dataset to ensure syntax compliance before LoRA tokenization.
+    All variations are read via a standard CSV stream reader, after cleaning extraction.
     """
     if not file_path.exists():
         console.print(f"[bold red]Error:[/] Targeting non-existent directory profile: '{file_path}'")
@@ -50,29 +88,21 @@ def check(
     errors = []
     total_lines = 0
 
-    # Low hardware memory footprint parsing runtime loop
+    # Unified low-hardware memory streaming execution loop
     with open(file_path, "r", encoding="utf-8") as f:
-        if style == LogStyle.W3C:
-            # Leverage standard stream readers for CSV file layout types
-            reader = csv.reader(f)
-            header = next(reader, None) # Pull out and bypass metadata headers
-            
-            for idx, row in enumerate(reader, start=2): # Line index accounting for header offsets
-                total_lines += 1
-                if error_msg := check_w3c_line(idx, row):
-                    errors.append(error_msg)
-        else:
-            # Handle plain space-separated text streams natively
-            header = f.readline()
-            
-            for idx, line in enumerate(f, start=2):
-                if not line.strip():
-                    continue
-                total_lines += 1
-                if error_msg := check_vpc_line(idx, line):
-                    errors.append(error_msg)
+        reader = csv.reader(f)
+        header = next(reader, None)  # Extract and step past target CSV template column header labels
+        
+        for idx, row in enumerate(reader, start=2):  # Line index accounting for header offsets
+            # Ignore whitespace line exceptions smoothly
+            if not row:
+                continue
+                
+            total_lines += 1
+            if error_msg := check_log_row_integrity(idx, row, style):
+                errors.append(error_msg)
 
-    # Output dashboard rendering pipeline
+    # Output metric dashboard layout rendering pipeline
     if errors:
         console.print(f"\n[bold red]❌ Dataset Check Failed![/] Identified [red]{len(errors)}[/] issues inside [cyan]{total_lines}[/] evaluated records.\n")
         
@@ -89,4 +119,4 @@ def check(
             console.print(f"[italic dim]... and {len(errors) - 15} more anomalies omitted from display console output.[/]")
         raise typer.Exit(code=1)
     else:
-        console.print(f"[bold green]✨ Data Integrity Verified![/] [cyan]{total_lines}[/] lines structurally compliant and safe for tokenization.")
+        console.print(f"[bold green]✨ Data integrity verified![/] [cyan]{total_lines}[/] lines structurally compliant and safe for tokenization.")

@@ -102,70 +102,81 @@ Every tool is engineered using streaming generators to ensure they run efficient
 
 ---
 
-### 🎛️ Command Reference Examples
+## 🎛️ Command Reference Examples
 You can test all of these tools by running the following commands (inside the backend virtual environment):  
 
 ```powershell
 cd backend
-python anomalous pipeline run-test
+anomalous pipeline run-test --preset all
 ```
 
-This will run the following tools:
+This will sequentially execute all five available network logging formats (`vpc`, `w3c`, `clf`, `syslog`, `siem`) in a single pipeline test.  
 
 1. cli_sim.py (simulated generation of network traffic logs)
 2. cli_cleaner.py (automated parsing and scrubbing of raw logs)
 3. cli_verify.py (assess integrity of cleaned CSV training data)
 
-#### 1. Network Traffic Simulator (`sim`)
-Generates millions of clean synthetic records directly into structured files without packing them into memory.  
-Supported styles: `vpc` (space-delimited cloud format) and `w3c` (web proxy comma-separated format).  
-Navigate to the backend folder before running commands: `cd backend`  
+### 1. Network Traffic Simulator (`sim`)
+Generates structurally compliant log data using memory-efficient streams to completely avoid RAM bottlenecks.  
+Supported logging template parameters: `vpc`, `w3c`, `clf`, `syslog`, and `siem`.  
 
 ```powershell
 # Generate 10,000 synthetic AWS-style VPC flow logs
-python anomalous sim generate --style vpc --count 10000 --output datasets/raw_vpc.log
+anomalous sim generate --style vpc --count 10000 --output datasets/raw_vpc.log
 
-# Generate 5,000 synthetic W3C web gateway proxy logs
-python anomalous sim generate --style w3c --count 5000 --output datasets/raw_proxy.csv
+# Generate 5,000 standard space-separated W3C web gateway proxy logs
+anomalous sim generate --style w3c --count 5000 --output datasets/raw_proxy.log
+
+# Generate 2,500 Common Log Format (CLF) Apache/Nginx web entries
+anomalous sim generate --style clf --count 2500 --output datasets/raw_web.log
+
+# Generate 4,000 dynamic multi-process Linux Syslog infrastructure events
+anomalous sim generate --style syslog --count 4000 --output datasets/raw_syslog.log
+
+# Generate 8,000 flattened Elastic Common Schema (ECS) style SIEM JSON entries
+anomalous sim generate --style siem --count 8000 --output datasets/raw_siem.json
 ```
 
-#### 2. Log Processing Engine (`cleaner`)
-Streams messy, unstructured logs or third-party datasets line-by-line, splitting fields by regular expressions and mapping them cleanly to strict CSV templates.  
+### 2. Log Processing Engine (`cleaner`)
+Streams unparsed logs line-by-line, dynamically discarding trailing header data rows by checking structural fields, before transforming properties into tabular CSV templates.
 
 ```powershell
-# Clean a messy network dump using the VPC layout parser
-python anomalous cleaner clean --input datasets/raw_vpc.log --output datasets/clean_vpc.csv --preset vpc
+# Extract structural features from a raw VPC cloud network dump file
+anomalous cleaner clean --input datasets/raw_vpc.log --output datasets/clean_vpc.csv --preset vpc
 
-# Clean logs while applying an instant fuzzy search filter (isolate only "REJECT" states, for example)
-python anomalous cleaner clean -i datasets/raw_vpc.log -o datasets/filtered_rejects.csv -p vpc -f "REJECT"
+# Normalize messy Syslog files while enforcing an instant filter string (like isolating only 'sshd' processes)
+anomalous cleaner clean -i datasets/raw_syslog.log -o datasets/filtered_sshd.csv -p syslog -f "sshd"
 ```
 
-#### 3. Tokenizer Gatekeeper (`verify`)
-Acts as a pre-flight integrity checker. It audits the training data, layout column widths, and variable configurations of the processed files to prevent a model's tokenizer loops from crashing during training.  
+### 3. Tokenizer Gatekeeper (`verify`)
+Acts as a pre-flight dataset analyzer. It screens the formatted CSV files, counting boundaries and evaluating variable types (like numeric server transaction codes) to guarantee the LoRA model tokenizer loops won't crash during training.
 
 ```powershell
-# Verify that your cleaned file perfectly adheres to cloud structural rules
-python anomalous verify check --file datasets/clean_vpc.csv --style vpc
+# Verify that the extracted VPC data complies with cloud field layout dimensions
+anomalous verify check --file datasets/clean_vpc.csv --style vpc
 
-# Verify web proxy CSV files for token safety
-python anomalous verify check --file datasets/clean_proxy.csv --style w3c
+# Verify that processed SIEM logs are safe for AI context token loops
+anomalous verify check --file datasets/clean_siem.csv --style siem
 ```
 
-#### 4. End-to-End Orchestrator (`pipeline`)
-Runs a localized simulation test of all training tools. It pipes synthetic logs through the cleaner, dumps them into temporary caches, and validates them under a single execution context.  
+### 4. End-to-End Orchestrator (`pipeline`)
+Runs a localized integration validation sweep across tool scripts. It pipes simulated lines into local cache structures, parses tokens, and calls the verification checking matrix under an isolated system thread.
 
 ```powershell
-# Run a full integration run using the cloud VPC matrix profile
-python anomalous pipeline run-test --preset vpc --count 2000
+# Run a single target integration test tracking cloud metrics 
+anomalous pipeline run-test --preset vpc --count 1000
 
-# Run a full integration run using the web W3C profile layout
-python anomalous pipeline run-test --preset w3c --count 1500
+# Execute a complete multi-format check with responsive layout head previews explicitly enabled (Default)
+anomalous pipeline run-test --preset all --output
+
+# Execute a complete multi-format validation check, explicitly suppressing visual terminal previews
+anomalous pipeline run-test --preset all --count 500 --no-output
 ```
 
 ---
 
 ## TODO
-- Collect and clean more training data
-- Complete development tools and onboarding
+- ~~Collect and clean more training data~~
+- ~~Complete development tools and onboarding~~
 - Create uniform frontend stylesheets 📝
 - Replace index.tsx and App.tsx
