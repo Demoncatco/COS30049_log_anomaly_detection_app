@@ -95,30 +95,40 @@ anomalous --help
 You can dynamically load your own tools into this command scaffold.  
 Just add a script starting with `cli_` to the `tools` folder!  
 
+---
+
 ## 🛠️ Network Data Toolsuite
 
-This project includes a modular, low-overhead CLI toolsuite designed to generate, process, and validate network data formats before they are passed into the LoRA model tokenizer.  
-Every tool is engineered using streaming generators to ensure they run efficiently on low-spec hardware (such as laptops or a Raspberry Pi) with near-zero memory footprint.  
+This project includes a modular, low-overhead CLI toolsuite designed to generate, process, and validate network data formats before they are passed into the LoRA AI model tokenizer.  
+
+### 💡 Why Streaming Matters
+Traditionally, software loads an entire log file into your computer's RAM all at once. If a log file is 10 Gigabytes, a regular laptop will freeze or crash.  
+
+Our tools are engineered using **streaming generators**. This means they read and write data **line-by-line** like water flowing through a pipe. Because the computer only looks at a single line at any given millisecond, you can process millions of log rows smoothly on low-spec hardware—including basic laptops or a cheap Raspberry Pi—using near-zero memory footprint.  
 
 ---
 
 ## 🎛️ Command Reference Examples
-You can test all of these tools by running the following commands (inside the backend virtual environment):  
+You can test the entire pipeline ecosystem at once by running the following commands (inside the backend virtual environment):  
 
 ```powershell
 cd backend
 anomalous pipeline run-test --preset all
 ```
 
-This will sequentially execute all five available network logging formats (`vpc`, `w3c`, `clf`, `syslog`, `siem`) in a single pipeline test.  
+### 🧱 What is happening under the hood?
+When you run the test command above, the orchestrator chains three separate python scripts together into an automated loop for all six supported data layouts:
 
-1. cli_sim.py (simulated generation of network traffic logs)
-2. cli_cleaner.py (automated parsing and scrubbing of raw logs)
-3. cli_verify.py (assess integrity of cleaned CSV training data)
+1. **`cli_sim.py` (The Spawner):** Acts as a synthetic data simulator, mocking up raw text logs.
+2. **`cli_cleaner.py` (The Filter):** Acts as an automatic brush, cleaning text, sorting messy lines, and formatting them into clean CSV tables.
+3. **`cli_verify.py` (The Inspector):** Acts as a quality control inspector, checking numbers and structures to make sure the data won't crash our AI training.
 
-### 1. Network Traffic Simulator (`sim`)
-Generates structurally compliant log data using memory-efficient streams to completely avoid RAM bottlenecks.  
-Supported logging template parameters: `vpc`, `w3c`, `clf`, `syslog`, and `siem`.  
+---
+
+### 1. Log Data Simulator (`sim`)
+**Non-Technical Explanation:** Think of this tool as a "synthetic data factory". We don't have access to live cloud production systems, so this tool creates highly realistic, but fake system activity logs to generate training data.  
+
+Supported logging template parameters: `vpc`, `w3c`, `clf`, `syslog`, `siem`, and `hdfs`.  
 
 ```powershell
 # Generate 10,000 synthetic AWS-style VPC flow logs
@@ -135,10 +145,15 @@ anomalous sim generate --style syslog --count 4000 --output datasets/raw_syslog.
 
 # Generate 8,000 flattened Elastic Common Schema (ECS) style SIEM JSON entries
 anomalous sim generate --style siem --count 8000 --output datasets/raw_siem.json
+
+# Generate 3,500 space-separated Hadoop Distributed File System (HDFS) node logs
+anomalous sim generate --style hdfs --count 3500 --output datasets/raw_hdfs.log
 ```
 
+---
+
 ### 2. Log Processing Engine (`cleaner`)
-Streams unparsed logs line-by-line, dynamically discarding trailing header data rows by checking structural fields, before transforming properties into tabular CSV templates.
+**Non-Technical Explanation:** Raw server logs are incredibly messy, unorganized plain text strings. This tool acts as an "unstructured data translator". It reads the messy text line-by-line, ignores useless background noise or headers, and reorganizes the scattered values into a clean spreadsheet format (CSV).  
 
 ```powershell
 # Extract structural features from a raw VPC cloud network dump file
@@ -146,10 +161,15 @@ anomalous cleaner clean --input datasets/raw_vpc.log --output datasets/clean_vpc
 
 # Normalize messy Syslog files while enforcing an instant filter string (like isolating only 'sshd' processes)
 anomalous cleaner clean -i datasets/raw_syslog.log -o datasets/filtered_sshd.csv -p syslog -f "sshd"
+
+# Convert messy raw HDFS clusters data into structured data tables
+anomalous cleaner clean --input datasets/raw_hdfs.log --output datasets/clean_hdfs.csv --preset hdfs
 ```
 
+---
+
 ### 3. Tokenizer Gatekeeper (`verify`)
-Acts as a pre-flight dataset analyzer. It screens the formatted CSV files, counting boundaries and evaluating variable types (like numeric server transaction codes) to guarantee the LoRA model tokenizer loops won't crash during training.
+**Non-Technical Explanation:** Before feeding data into an AI model, the format must be absolutely flawless. If a text field appears where a number should be, the training will break midway. This tool acts as a "Pre-flight Inspector". It scans cleaned CSV files to double-check that every column contains exactly the expected information.  
 
 ```powershell
 # Verify that the extracted VPC data complies with cloud field layout dimensions
@@ -157,14 +177,22 @@ anomalous verify check --file datasets/clean_vpc.csv --style vpc
 
 # Verify that processed SIEM logs are safe for AI context token loops
 anomalous verify check --file datasets/clean_siem.csv --style siem
+
+# Validate that HDFS columns match and thread identifiers are strictly numeric
+anomalous verify check --file datasets/clean_hdfs.csv --style hdfs
 ```
 
+---
+
 ### 4. End-to-End Orchestrator (`pipeline`)
-Runs a localized integration validation sweep across tool scripts. It pipes simulated lines into local cache structures, parses tokens, and calls the verification checking matrix under an isolated system thread.
+**Non-Technical Explanation:** Instead of manually running `sim`, then running `cleaner`, and then running `verify` yourself, the pipeline acts as an centralized tester. It passes data through all three tool scripts automatically with a single command.  
 
 ```powershell
-# Run a single target integration test tracking cloud metrics 
+# Run a single target integration test tracking cloud metrics
 anomalous pipeline run-test --preset vpc --count 1000
+
+# Run an isolated end-to-end processing check on HDFS configurations
+anomalous pipeline run-test --preset hdfs --count 750
 
 # Execute a complete multi-format check with responsive layout head previews explicitly enabled (Default)
 anomalous pipeline run-test --preset all --output

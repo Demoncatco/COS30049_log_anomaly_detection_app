@@ -16,12 +16,13 @@ cli = typer.Typer(help="🧹 High-throughput streaming engine for cleaning unstr
 console = Console()
 
 class DefaultPreset(str, Enum):
-    VPC = "vpc"
-    W3C = "w3c"
-    CLF = "clf"
-    SYSLOG = "syslog"
-    SIEM = "siem"
-    GENERIC = "generic"
+    VPC = "vpc"             # Cloud space-separated format
+    W3C = "w3c"             # Standard web proxy CSV format
+    CLF = "clf"             # Apache/Nginx standard format
+    SYSLOG = "syslog"       # RFC 5424 infrastructure format
+    SIEM = "siem"           # Structured JSON for SIEM format
+    HDFS = "hdfs"           # Hadoop Distributed File System format
+    GENERIC = "generic"     # For unrecognized formats
 
 # Low-overhead structure layouts to save developers manually passing 10+ column names
 PRESET_COLUMNS = {
@@ -30,6 +31,7 @@ PRESET_COLUMNS = {
     DefaultPreset.CLF: ["remote_addr", "ident", "remote_user", "timestamp", "request", "status", "body_bytes_sent"],
     DefaultPreset.SYSLOG: ["priority", "version", "timestamp", "hostname", "app_name", "proc_id", "msg_id", "message"],
     DefaultPreset.SIEM: ["timestamp", "source_ip", "source_port", "destination_ip", "destination_port", "transport", "bytes", "username", "dataset", "outcome"],
+    DefaultPreset.HDFS: ["date", "time", "thread_id", "level", "component", "message"],
     DefaultPreset.GENERIC: ["timestamp", "level", "message"]
 }
 
@@ -87,8 +89,11 @@ def parse_line_by_preset(line: str, preset: DefaultPreset) -> Optional[list[str]
             return list(match.groups())
         return None
 
-    # Standard space/comma CSV parsers (for VPC/W3C/Generic log formats)
-    if preset == DefaultPreset.W3C:
+    # Standard space/comma CSV parsers (for VPC/W3C/HDFS/Generic log formats)
+    if preset == DefaultPreset.W3C or preset == DefaultPreset.HDFS:
+        # Strip trailing punctuation from components like 'dfs.DataNode$DataXceiver:'
+        if preset == DefaultPreset.HDFS and len(raw_parts) >= 5 and raw_parts[4].endswith(":"):
+            raw_parts[4] = raw_parts[4][:-1]
         return raw_parts
     
     # Default space separation split (for VPC and Generic space arrays)
@@ -122,7 +127,7 @@ def clean(
 
     total_written = 0
 
-    # Stream handling context block: opens both files simultaneously to pipe lines iteratively
+    # Opens both files simultaneously to pipe lines iteratively
     with open(input_file, "r", encoding="utf-8", errors="ignore") as infile, \
          open(output_file, "w", newline="", encoding="utf-8") as outfile:
         

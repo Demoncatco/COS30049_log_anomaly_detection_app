@@ -15,6 +15,7 @@ class LogStyle(str, Enum):
     CLF = "clf"             # Apache/Nginx standard format
     SYSLOG = "syslog"       # RFC 5424 infrastructure format
     SIEM = "siem"           # Structured JSON for SIEM format
+    HDFS = "hdfs"           # Hadoop Distributed File System format
 
 # Strict structural validation schemas specifying exactly how many fields each CSV layout must contain
 EXPECTED_FIELD_COUNTS = {
@@ -22,7 +23,8 @@ EXPECTED_FIELD_COUNTS = {
     LogStyle.W3C: 10,
     LogStyle.CLF: 7,
     LogStyle.SYSLOG: 8,
-    LogStyle.SIEM: 10
+    LogStyle.SIEM: 10,
+    LogStyle.HDFS: 6
 }
 
 def check_log_row_integrity(row_idx: int, row: list[str], style: LogStyle) -> str | None:
@@ -66,6 +68,12 @@ def check_log_row_integrity(row_idx: int, row: list[str], style: LogStyle) -> st
         network_bytes = row[6]
         if network_bytes != "N/A" and not network_bytes.isdigit():
             return f"Line {row_idx}: Non-numeric data tracking telemetry encountered ('{network_bytes}')"
+
+    elif style == LogStyle.HDFS:
+        # Validate thread IDs are safe numeric integer structures
+        thread_id = row[2]
+        if thread_id != "N/A" and not thread_id.isdigit():
+            return f"Line {row_idx}: Non-numeric HDFS execution thread routing signature found ('{thread_id}')"
 
     return None
 

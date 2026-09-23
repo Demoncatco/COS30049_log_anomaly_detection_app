@@ -20,6 +20,7 @@ class LogStyle(str, Enum):
     CLF = "clf"             # Apache/Nginx standard format
     SYSLOG = "syslog"       # RFC 5424 infrastructure format
     SIEM = "siem"           # Structured JSON for SIEM format
+    HDFS = "hdfs"           # Hadoop Distributed File System format
 
 # Expanded realistic asset pools to maximize benign entropy
 IP_POOL = [f"192.168.1.{i}" for i in range(10, 250)] + [f"10.0.0.{i}" for i in range(5, 150)]
@@ -34,6 +35,10 @@ DOMAINS = [
 ]
 USERS = ["msmith", "jdoe", "alink", "rkumar", "anon_guest", "bwilson", "tlee", "kgarcia"]
 HOSTNAMES = ["edge-router-01", "core-switch-02", "srv-prod-web01", "srv-prod-db01", "fw-gateway-hq"]
+
+# Isolated data pools for structural HDFS simulation integrity
+HDFS_IPS = [f"10.250.{random.randint(10,19)}.{random.randint(2,254)}" for _ in range(20)]
+HDFS_BLOCK_IDS = [f"blk_-{random.randint(1000000000000000000, 9999999999999999999)}" for _ in range(10)]
 
 def generate_row(style: LogStyle) -> str:
     """
@@ -107,6 +112,27 @@ def generate_row(style: LogStyle) -> str:
         }
         return json.dumps(payload)
 
+    elif style == LogStyle.HDFS:
+        # Replicating classic HDFS dataset Log4j space-separated topologies
+        date_hdfs = time.strftime("%y%m%d")
+        time_hdfs = time.strftime("%H%M%S")
+        thread_id = random.randint(10, 199)
+        block_id = random.choice(HDFS_BLOCK_IDS)
+        h_ip1 = random.choice(HDFS_IPS)
+        h_ip2 = random.choice(HDFS_IPS)
+        
+        # Simulate stateful variant distribution patterns found across DataNodes
+        sub_component = random.choice(["dfs.DataNode$DataXceiver", "dfs.FSNamesystem", "dfs.DataNode$PacketResponder"])
+        
+        if sub_component == "dfs.DataNode$DataXceiver":
+            msg = f"Receiving block {block_id} src: /{h_ip1}:{random.randint(30000,65000)} dest: /{h_ip2}:50010"
+        elif sub_component == "dfs.FSNamesystem":
+            msg = f"BLOCK* NameSystem.allocateBlock: /mnt/hadoop/mapred/system/job_200811092030_0001/job.jar. {block_id}"
+        else:
+            msg = f"Received block {block_id} of size {random.randint(1000, 120000)} from /{h_ip1}"
+            
+        return f"{date_hdfs} {time_hdfs} {thread_id} INFO {sub_component}: {msg}"
+
 def stream_logs(style: LogStyle, count: int) -> Generator[str, None, None]:
     """
     Python Generator yielding single logs one-by-one.
@@ -127,7 +153,7 @@ def generate(
     console.print(f"[bold green]🚀 Initializing simulation...[/] Style: [cyan]{style.value}[/], Records: [cyan]{count}[/]")
 
     with open(output, "w", encoding="utf-8", newline="") as f:
-        # The JSON, CLF, and Syslog structures do not use a tabular text header row in raw logs
+        # The JSON, CLF, Syslog, and HDFS structures do not use a tabular text header row in raw logs
         if style == LogStyle.W3C:
             f.write("date time client_ip username server_ip port method uri status bytes\n")
         elif style == LogStyle.VPC:

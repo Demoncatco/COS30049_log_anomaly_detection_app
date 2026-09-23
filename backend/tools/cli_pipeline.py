@@ -21,6 +21,7 @@ class PipelinePreset(str, Enum):
     CLF = "clf"             # Apache/Nginx standard format
     SYSLOG = "syslog"       # RFC 5424 infrastructure format
     SIEM = "siem"           # Structured JSON for SIEM format
+    HDFS = "hdfs"           # Hadoop Distributed File System format
     ALL = "all"             # Batch processing for all formats
 
 def display_file_preview(file_path: Path, label: str, line_count: int = 6):
@@ -35,7 +36,7 @@ def display_file_preview(file_path: Path, label: str, line_count: int = 6):
     preview_block = "\n".join(preview_lines)
     console.print(Panel(
         f"[dim]{preview_block}[/]", 
-        title=f"👀 {label} Head Preview (First {line_count} rows)", 
+        title=f"👀 {label} preview (first {line_count} rows)", 
         title_align="left", 
         border_style="cyan"
     ))
@@ -43,7 +44,7 @@ def display_file_preview(file_path: Path, label: str, line_count: int = 6):
 def execute_single_pipeline(preset_name: str, count: int, show_output: bool, working_dir: Path):
     """Runs the full simulation, cleaning, and validation loop for a single specified preset."""
     console.print(Rule(title=f"[bold]Format: {preset_name.lower()}[/]", style="magenta"))
-    console.print() # Clean breathing spacer line
+    console.print()
     
     simulated_raw = working_dir / f"raw_simulated_{preset_name.lower()}.log"
     cleaned_csv = working_dir / f"cleaned_output_{preset_name.lower()}.csv"
@@ -59,7 +60,7 @@ def execute_single_pipeline(preset_name: str, count: int, show_output: bool, wor
     console.print(f"   [dim]Created -> {simulated_raw}[/]\n")
 
     if show_output:
-        display_file_preview(simulated_raw, f"Raw {preset_name} Data Stream Log")
+        display_file_preview(simulated_raw, f"Raw {preset_name} data log")
         console.print()
 
     # STAGE 2: PIPELINE SANITIZATION (cli_clean.py)
@@ -68,13 +69,13 @@ def execute_single_pipeline(preset_name: str, count: int, show_output: bool, wor
     console.print(f"   [dim]Refactored -> {cleaned_csv}[/]\n")
 
     if show_output:
-        display_file_preview(cleaned_csv, f"Cleaned Template {preset_name} Output CSV")
+        display_file_preview(cleaned_csv, f"Cleaned {preset_name} output CSV")
         console.print()
 
     # STAGE 3: DATASETS VERIFICATION (cli_verify.py)
     console.print("[bold yellow]📍 [Stage 3/3]: Validating tokenizer alignment...[/]")
     check(file_path=cleaned_csv, style=verify_style)
-    console.print(f"[bold green]✔ Profile Verified Successfully ({preset_name.lower()})[/]\n")
+    console.print(f"[bold green]✔ Format verified successfully ({preset_name.lower()})[/]\n")
 
 
 @cli.command("run-test")
@@ -112,7 +113,7 @@ def run_test(
         
         # Announce completion success
         console.print(Rule(style="magenta"))
-        console.print("\n[bold green]🥇 All Pipeline Profiles Completed Successfully![/]")
+        console.print("\n[bold green]🥇 All pipeline runs completed successfully![/]")
         console.print(f"All testing datasets generated, cleaned, and approved for LoRA token loops.\n")
 
     except typer.Exit as exit_event:
