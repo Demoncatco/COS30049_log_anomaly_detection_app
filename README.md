@@ -68,6 +68,7 @@ COS30049_log_anomaly_detection_app/  # Repository root folder
             cli_cleaner.py           # High-throughput streaming data sanitizer
             cli_verify.py            # Tokenizer pre-flight validation checker
             cli_pipeline.py          # End-to-end integration test runner
+            cli_sessions.py          # HDFS session builder and reference validator
 
     frontend/                        # React application (powered by Vite)
         public/                      # Static assets (icons, images, etc)
@@ -199,6 +200,43 @@ anomalous pipeline run-test --preset all --output
 
 # Execute a complete multi-format validation check, explicitly suppressing visual terminal previews
 anomalous pipeline run-test --preset all --count 500 --no-output
+```
+
+---
+
+### 5. Session Builder (`sessions`)
+**Non-Technical Explanation:** The cleaner turns each log line into a tidy row, but a single line doesn't tell you much. This tool gathers every line that mentions the same HDFS block into one "session" (the block's life story, from creation to deletion), and labels each line with an event type (E1 to E29) using the official Loghub templates. Sessions are what the model actually learns from.  
+
+It also includes a checker that compares our sessions against the official Loghub release, block by block, so we can prove our parsing is correct.
+
+```powershell
+# Group cleaned HDFS lines into labelled sessions (--intervals adds seconds between events)
+anomalous sessions build -i ../model/data/interim/hdfs_lines.csv -t ../model/data/reference/loghub_hdfs_v1/HDFS_log_templates.csv -l ../model/data/reference/loghub_hdfs_v1/anomaly_label.csv.gz -o ../model/data/processed/hdfs_sessions.csv.gz --intervals --unmatched ../model/data/interim/unmatched.txt
+
+# Compare existing sessions against the official Loghub traces (exits with code 1 on any mismatch)
+anomalous sessions validate -s ../model/data/processed/hdfs_sessions.csv.gz -r ../model/data/reference/loghub_hdfs_v1/Event_traces.csv.gz
+
+# Session files also have their own verify style (gzipped files work everywhere)
+anomalous verify check -f ../model/data/processed/hdfs_sessions.csv.gz -s hdfs-sessions
+```
+
+---
+
+### 6. Real HDFS Data (Assignment 2)
+The full raw `HDFS.log` (1.5 GB, ~11M lines) is too large for GitHub, so place it at `model/data/raw/HDFS.log` (gitignored; checksums are in `model/data/MANIFEST.txt`). Then, from the `backend` folder:
+
+```powershell
+# 1. Structure raw lines into columns, keeping only block-related lines
+anomalous cleaner clean -i ../model/data/raw/HDFS.log -o ../model/data/interim/hdfs_lines.csv -p hdfs -f blk_
+
+# 2. Integrity gate on the line-level CSV
+anomalous verify check -f ../model/data/interim/hdfs_lines.csv -s hdfs
+
+# 3. Build sessions and validate them against the official release in one go
+anomalous sessions build -i ../model/data/interim/hdfs_lines.csv -t ../model/data/reference/loghub_hdfs_v1/HDFS_log_templates.csv -l ../model/data/reference/loghub_hdfs_v1/anomaly_label.csv.gz -o ../model/data/processed/hdfs_sessions.csv.gz --intervals --unmatched ../model/data/interim/unmatched.txt --validate-against ../model/data/reference/loghub_hdfs_v1/Event_traces.csv.gz
+
+# 4. Integrity gate on the session-level output
+anomalous verify check -f ../model/data/processed/hdfs_sessions.csv.gz -s hdfs-sessions
 ```
 
 ---
