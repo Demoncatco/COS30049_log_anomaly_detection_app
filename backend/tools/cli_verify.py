@@ -1,4 +1,6 @@
 import csv
+import gzip
+import re
 from enum import Enum
 from pathlib import Path
 import typer
@@ -16,6 +18,17 @@ class LogStyle(str, Enum):
     SYSLOG = "syslog"       # RFC 5424 infrastructure format
     SIEM = "siem"           # Structured JSON for SIEM format
     HDFS = "hdfs"           # Hadoop Distributed File System format
+    HDFS_SESSIONS = "hdfs-sessions"  # Block sessions from 'anomalous sessions build'
+
+# Long EventSequence fields exceed the csv default limit (2**31 - 1 is safe on Windows)
+csv.field_size_limit(2**31 - 1)
+
+# Session-level rules for the HDFS_SESSIONS style
+SESSION_HEADER = ["BlockId", "Label", "NumEvents", "NumUniqueEvents", "EventSequence", "FirstTimestamp", "LastTimestamp"]
+BLOCK_ID_PATTERN = re.compile(r"^blk_-?\d+$")
+EVENT_ID_PATTERN = re.compile(r"^E([1-9]|1\d|2\d)$")  
+STAMP_PATTERN = re.compile(r"^\d{12}$")                
+TRAINING_LABELS = {"Normal", "Anomaly"}
 
 # Strict structural validation schemas specifying exactly how many fields each CSV layout must contain
 EXPECTED_FIELD_COUNTS = {
@@ -24,7 +37,8 @@ EXPECTED_FIELD_COUNTS = {
     LogStyle.CLF: 7,
     LogStyle.SYSLOG: 8,
     LogStyle.SIEM: 10,
-    LogStyle.HDFS: 6
+    LogStyle.HDFS: 6,
+    LogStyle.HDFS_SESSIONS: 7   
 }
 
 def check_log_row_integrity(row_idx: int, row: list[str], style: LogStyle) -> str | None:
@@ -32,6 +46,9 @@ def check_log_row_integrity(row_idx: int, row: list[str], style: LogStyle) -> st
     Validates CSV-parsed log structures and data properties based on format constraints.
     Acts as a strict pre-flight gatekeeper to secure downstream token alignment.
     """
+    if style == LogStyle.HDFS_SESSIONS:
+        return check_session_row(row_idx, row)
+
     expected_count = EXPECTED_FIELD_COUNTS[style]
     
     # Core Guardrail 1: Field count confirmation checking column length matching rules
@@ -78,6 +95,45 @@ def check_log_row_integrity(row_idx: int, row: list[str], style: LogStyle) -> st
     return None
 
 
+def check_session_row(row_idx: int, row: list[str]) -> str | None:
+    """
+    Validates one block session: ID shape, training label, event IDs, and that the
+    count columns agree with the sequence itself.
+    """
+    if len(row) not in (7, 8):
+        return f"Line {row_idx}: Structural alignment mismatch (Expected 7 or 8 fields, found {len(row)})"
+
+    block_id, label, num_events, num_unique, sequence, first, last = row[:7]
+    if not BLOCK_ID_PATTERN.match(block_id):
+        return f"Line {row_idx}: Malformed block ID ('{block_id}')"
+    if label not in TRAINING_LABELS:
+        return f"Line {row_idx}: Label must be Normal or Anomaly for training data (found '{label}')"
+
+    events = sequence.split()
+    if not events:
+        return f"Line {row_idx}: Empty event sequence for {block_id}"
+    bad = next((e for e in events if not EVENT_ID_PATTERN.match(e)), None)
+    if bad:
+        return f"Line {row_idx}: Unknown event ID '{bad}' in {block_id}"
+    if not num_events.isdigit() or int(num_events) != len(events):
+        return f"Line {row_idx}: NumEvents ({num_events}) disagrees with sequence length ({len(events)})"
+    if not num_unique.isdigit() or int(num_unique) != len(set(events)):
+        return f"Line {row_idx}: NumUniqueEvents ({num_unique}) disagrees with sequence ({len(set(events))})"
+    if not (STAMP_PATTERN.match(first) and STAMP_PATTERN.match(last)):
+        return f"Line {row_idx}: Timestamps must be 12-digit yymmddHHMMSS ('{first}', '{last}')"
+    if first > last:
+        return f"Line {row_idx}: FirstTimestamp is after LastTimestamp"
+
+    if len(row) == 8:
+        gaps = row[7].split()
+        if len(gaps) != len(events) - 1:
+            return f"Line {row_idx}: TimeIntervals should have {len(events) - 1} values, found {len(gaps)}"
+        if any(not g.isdigit() for g in gaps):
+            return f"Line {row_idx}: TimeIntervals must be non-negative whole seconds"
+
+    return None
+
+
 @cli.command("check")
 def check(
     file_path: Path = typer.Option(..., "--file", "-f", help="Target dataset target file to inspect."),
@@ -97,9 +153,13 @@ def check(
     total_lines = 0
 
     # Unified low-hardware memory streaming execution loop
-    with open(file_path, "r", encoding="utf-8") as f:
+    opener = gzip.open(file_path, "rt", encoding="utf-8", newline="") if file_path.suffix == ".gz" \
+        else open(file_path, "r", encoding="utf-8", newline="")
+    with opener as f:
         reader = csv.reader(f)
         header = next(reader, None)  # Extract and step past target CSV template column header labels
+        if style == LogStyle.HDFS_SESSIONS and (header is None or header[:7] != SESSION_HEADER):
+            errors.append(f"Line 1: Header should start with {', '.join(SESSION_HEADER)}")
         
         for idx, row in enumerate(reader, start=2):  # Line index accounting for header offsets
             # Ignore whitespace line exceptions smoothly

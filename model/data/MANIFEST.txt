@@ -1,0 +1,48 @@
+ANOMALOUS - DATA MANIFEST
+=========================
+Provenance record for data files that are too large for GitHub (100 MB per-file limit)
+and are therefore gitignored. Anyone can check that their local copy is identical to
+ours by comparing SHA256 checksums:
+
+    PowerShell:  Get-FileHash <file> -Algorithm SHA256
+    Linux/macOS: sha256sum <file>
+
+Committed data (reference .gz files, processed sessions) is tracked by git itself; the
+checksums of the committed .gz files are listed in data/reference/loghub_hdfs_v1/README.md.
+
+
+1. RAW LOG  (location: model/data/raw/, gitignored)
+-----------------------------------------------------
+File:     HDFS.log
+Bytes:    1,577,982,906
+SHA256:   0783096174D7832C618337F9609E06E04ABD86DDD7089B3C12B407E63BFEBC52
+Source:   Kaggle dataset "loghub-cross-domain-logs-hdfs-bgl-openstack" (praanjaljain),
+          https://www.kaggle.com/datasets/praanjaljain/loghub-cross-domain-logs-hdfs-bgl-openstack
+          A mirror of Loghub HDFS_v1 (Zenodo record 8196385, the base dataset named in the
+          assignment brief).
+Contents: ~11 million log lines from a Hadoop cluster; 575,061 block sessions.
+Used by:  anomalous cleaner clean  ->  anomalous sessions build
+Check:    Sessions built from this file match the official Loghub Event_traces on all
+          575,061 blocks (anomalous sessions validate).
+
+
+2. ORIGINAL LOGHUB REFERENCE FILES  (uncompressed originals, not committed)
+---------------------------------------------------------------------------
+Source:   Loghub HDFS_v1 preprocessed release, Zenodo record 8196385.
+          Committed to model/data/reference/loghub_hdfs_v1/ as gzip -9 -n copies
+          (except HDFS_log_templates.csv, committed as-is, and HDFS.npz, not committed).
+
+File                          Bytes         SHA256
+HDFS_log_templates.csv        1,607         92e5200c9ddd9c38730d1a983c957e2a36b34cf8bd9434a6eba46932b1c3b1d4
+anomaly_label.csv             18,637,554    1c711ed6c8848fc3243fb4d092f172f31d128c8a6ec7f26ebba72ab931885ed8
+Event_traces.csv              125,412,805   68cd80eac007b28f5ca10d8acceb104d61067e74e1c4eef2c6c6015b2d769d3c
+Event_occurrence_matrix.csv   53,099,247    59ab8b8a6d12f18f41b35e9eb0113655825b9bf9d9787c1a6f72fface7cc01a7
+HDFS.npz                      52,907,681    0ccfacd40ff339f7f1755906f8121c1589a20acb8a2a625839a5caa9f66d91a7
+
+
+3. INTERMEDIATE FILES  (location: model/data/interim/, gitignored, regenerable)
+-------------------------------------------------------------------------------
+hdfs_lines.csv   Line-level CSV from: anomalous cleaner clean -p hdfs -f blk_
+unmatched.txt    Lines matching no event template, from: anomalous sessions build --unmatched
+These are rebuilt from HDFS.log by the commands in the root README ("Real HDFS Data"),
+so no checksums are recorded for them.
