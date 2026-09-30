@@ -241,6 +241,41 @@ anomalous verify check -f ../model/data/processed/hdfs_sessions.csv.gz -s hdfs-s
 
 ---
 
+### 7. Feature Builder (`features`)
+**Non-Technical Explanation:** Machine learning models can't read a list of events like "E5 E22 E9". This tool turns every session into a fixed row of 41 numbers the model can learn from, how often each event happened, how long the session lasted, whether any normal step of a block's life went missing, and how many error-type events appeared.
+
+```powershell
+# Build features, split sessions by time (earliest 70% train / latest 30% test), attach anomaly
+# types for evaluation, and check our event counts against Loghub's official matrix
+anomalous features build -s ../model/data/processed/hdfs_sessions.csv.gz -t ../model/data/reference/loghub_hdfs_v1/HDFS_log_templates.csv -o ../model/data/processed/hdfs_features.csv.gz --split-quantile 0.7 -r ../model/data/reference/loghub_hdfs_v1/Event_traces.csv.gz --check-matrix ../model/data/reference/loghub_hdfs_v1/Event_occurrence_matrix.csv.gz
+
+# Re-run just the count check on an existing features file
+anomalous features check -f ../model/data/processed/hdfs_features.csv.gz -m ../model/data/reference/loghub_hdfs_v1/Event_occurrence_matrix.csv.gz
+```
+
+---
+
+### 8. Model Training (`model/src/models`)
+Trains the Logistic Regression baseline and the Random Forest, then evaluates both three ways. On the time-split test set, on test sessions whose event sequence never appeared in training, and by leaving each anomaly type out of training in turn. Run from the **repo root**:
+
+```powershell
+python model/src/models/train_classifiers.py --features model/data/processed/hdfs_features.csv.gz
+```
+
+Outputs: trained models in `model/models/`; metrics, figures and test-set predictions in `model/outputs/`. Add `--skip-holdout` for a faster run without the leave-one-type-out experiment.
+
+---
+
+### Conda Environment (for markers)
+```powershell
+conda env create -f model/env.yml
+conda activate anomalous
+pip install -e backend --no-deps
+```
+The last line registers the `anomalous` command without installing the server and local-LLM packages, which the data pipeline and training don't need.
+
+---
+
 ## TODO
 - ~~Collect and clean more training data~~
 - ~~Complete development tools and onboarding~~
