@@ -82,7 +82,7 @@ def execute_single_pipeline(preset_name: str, count: int, show_output: bool, wor
 def run_test(
     preset: PipelinePreset = typer.Option(PipelinePreset.VPC, "--preset", "-p", help="The structural target network layout to test."),
     count: int = typer.Option(500, "--count", "-c", help="Number of baseline log lines to pass through the test matrix."),
-    show_output: bool = typer.Option(True, "--output", "-o", help="Toggle terminal display preview blocks (accepts true/false).")
+    show_output: bool = typer.Option(True, "--output/--no-output", "-o", help="Show or hide the terminal preview blocks.")
 ):
     """
     Executes an end-to-end integration run across the entire toolsuite environment.
@@ -117,13 +117,12 @@ def run_test(
         console.print(f"All testing datasets generated, cleaned, and approved for LoRA token loops.\n")
 
     except typer.Exit as exit_event:
-        exit_code = getattr(exit_event, "code", 1)
-        if exit_code is None:
-            exit_code = 1
-            
+        exit_code = exit_event.exit_code
         if exit_code != 0:
             console.print(f"\n[bold red]💥 Pipeline terminated abnormally![/] One of the subcommands encountered a validation exception.")
-        sys.exit(exit_code)
+        else:
+            console.print(f"\n[bold red]💥 Pipeline stopped early![/] A stage finished without producing any data for the next stage.")
+        sys.exit(exit_code or 1)
 
     except Exception as err:
         console.print(f"\n[bold red]💥 Pipeline fault encountered:[/] {err}")
