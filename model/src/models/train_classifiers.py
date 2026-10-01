@@ -12,11 +12,12 @@ Evaluations (all on data the model never trained on)
   2. Novel sequences: the subset of test sessions whose exact event sequence never occurs in
      training. HDFS repeats sequences heavily (18,373 unique across 575,061 sessions), so this
      separates generalisation from recognising sequences already seen.
-  3. Leave-one-type-out: for each Loghub anomaly type with enough sessions, retrain without it
+  3. Novel count vectors: the stricter subset whose event-count vector never occurs in
+     training. Most "novel sequences" are reorderings of count patterns the model has already
+     seen, and the count features are what the models mainly use, so this is the hardest
+     slice of the test set.
+  4. Leave-one-type-out: for each Loghub anomaly type with enough sessions, retrain without it
      and measure how many sessions of that unseen type are still caught.
-
-Usage (from the repo root):
-  python model/src/models/train_classifiers.py --features model/data/processed/hdfs_features.csv.gz
 """
 import argparse
 import json
@@ -31,16 +32,18 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import (ConfusionMatrixDisplay, average_precision_score, confusion_matrix, 
+from sklearn.metrics import (average_precision_score, confusion_matrix,
     f1_score, precision_score, recall_score, roc_auc_score)
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
 
-SEED = 42
+from feature_labels import readable
+from transforms import signed_log1p  # imported so the saved LR model can be loaded elsewhere
 
-def signed_log1p(x):
-    """log1p that keeps the sign."""
-    return np.sign(x) * np.log1p(np.abs(x))
+SEED = 42
+MODEL_TITLES = {"logistic_regression": "Logistic Regression (baseline)", "random_forest": "Random Forest (main model)"}
+HOLDOUT_RF_TREES = 100  # smaller forest for the 9 leave-one-type-out retrains to keep runtime down
+
 
 def make_lr():
     return Pipeline([
@@ -66,6 +69,78 @@ def score(y_true, prob, threshold=0.5):
         "tp": tp, "fp": fp, "fn": fn, "tn": tn,
     }
 
+def count_vector_keys(frame, count_cols):
+    """One hash per session of its event-count vector (E1..E29 counts only)."""
+    return pd.util.hash_pandas_object(frame[count_cols], index=False).to_numpy()
+
+
+def percent(part, whole):
+    """Percentage with enough decimals that small non-zero shares never print as 0% or 100%."""
+    if whole == 0:
+        return "n/a"
+    share = 100 * part / whole
+    if part in (0, whole):
+        return f"{share:.0f}%"
+    decimals = 2
+    while decimals < 6 and (round(share, decimals) in (0, 100)):
+        decimals += 1
+    return f"{share:.{decimals}f}%"
+
+
+def plot_confusion_matrices(y_true, probs, n_train, path):
+    """
+    One panel per model.
+    """
+    meanings = [["Correctly passed\nas normal", "False alarm\n(normal flagged)"],
+                ["Missed anomaly", "Anomaly caught"]]
+    correct = np.array([[True, False], [False, True]])
+    row_names = ["Actually normal", "Actually an anomaly"]
+    row_groups = ["normal sessions", "anomalous sessions"]
+
+    fig, axes = plt.subplots(1, len(probs), figsize=(6.2 * len(probs), 5.2))
+    for ax, (name, p) in zip(np.atleast_1d(axes), probs.items()):
+        cm = confusion_matrix(y_true, (p >= 0.5).astype(int), labels=[0, 1])
+        colours = np.where(correct, "#d8efd9", "#f7d4d2")
+        for i in range(2):
+            for j in range(2):
+                ax.add_patch(plt.Rectangle((j - 0.5, i - 0.5), 1, 1, facecolor=colours[i, j], edgecolor="white", lw=3))
+                ax.text(j, i - 0.12, f"{cm[i, j]:,}", ha="center", va="center", fontsize=17, fontweight="bold")
+                ax.text(j, i + 0.2, f"{meanings[i][j]}\n{percent(cm[i, j], cm[i].sum())} of {row_groups[i]}",
+                        ha="center", va="center", fontsize=9.5)
+        ax.set_xlim(-0.5, 1.5); ax.set_ylim(1.5, -0.5)
+        ax.set_xticks([0, 1], ["Predicted normal", "Predicted anomaly"])
+        ax.set_yticks([0, 1], [f"{row_names[0]}\n({cm[0].sum():,})", f"{row_names[1]}\n({cm[1].sum():,})"])
+        ax.set_xlabel("What the model said")
+        ax.set_ylabel("What really happened (Loghub label)")
+        ax.set_title(MODEL_TITLES.get(name, name), fontweight="bold")
+        for side in ax.spines.values():
+            side.set_visible(False)
+        ax.tick_params(length=0)
+    fig.suptitle(f"Results on the test set: the newest 30% of sessions ({len(y_true):,} sessions)\n"
+                 f"Models were trained only on the older {n_train:,} sessions. Green = correct, red = mistake.",
+                 fontsize=11)
+    fig.tight_layout()
+    fig.savefig(path, dpi=200)
+    plt.close(fig)
+
+
+def plot_feature_importance(imp, path, top_n=15):
+    top = imp.head(top_n).iloc[::-1]
+    fig, ax = plt.subplots(figsize=(10, 6.5))
+    ax.barh(top.description, top.importance * 100, color="#3b6ea5")
+    for y, v in enumerate(top.importance * 100):
+        ax.text(v + 0.2, y, f"{v:.1f}%", va="center", fontsize=8.5)
+    ax.set_xlabel("Share of the forest's total importance (%)\n"
+                  f"How much each feature helped tell normal and anomalous sessions apart (all {len(imp)} features sum to 100%)",
+                  fontsize=9)
+    fig.suptitle(f"What the Random Forest relies on most: top {top_n} of {len(imp)} features", fontweight="bold", x=0.5)
+    ax.set_xlim(0, top.importance.max() * 100 * 1.12)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(path, dpi=200, bbox_inches="tight")
+    plt.close(fig)
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--features", required=True, type=Path, help="Output of 'anomalous features build' (with --split-quantile and --reference).")
@@ -81,24 +156,33 @@ def main():
     if not set(df.Split.dropna()) >= {"train", "test"}:
         raise SystemExit("Features file has no train/test split. Rebuild with --split-quantile 0.7.")
     feats = [c for c in df.columns if c.startswith("f_")]
+    count_cols = [c for c in feats if c.startswith("f_cnt_")]
     df["y"] = (df.Label == "Anomaly").astype(int)
     train, test = df[df.Split == "train"], df[df.Split == "test"]
     novel = ~test.SequenceHash.isin(set(train.SequenceHash))
+    novel_counts = pd.Series(~np.isin(count_vector_keys(test, count_cols), count_vector_keys(train, count_cols)),
+                             index=test.index)
     print(f"Train {len(train):,} ({train.y.mean():.2%} anomalous) | Test {len(test):,} "
           f"({test.y.mean():.2%} anomalous) | {len(feats)} features")
     print(f"Test sessions with a sequence never seen in training: {novel.sum():,} "
           f"({test[novel].y.sum():,} anomalies)")
+    print(f"Test sessions with an event-count vector never seen in training: {novel_counts.sum():,} "
+          f"({test[novel_counts].y.sum():,} anomalies)")
 
-    # 1 + 2: time split and novel-sequence subset 
+    # 1-3: time split, novel-sequence and novel-count-vector subsets
     models = {"logistic_regression": make_lr(), "random_forest": make_rf()}
+    subsets = {"time-split test": None, "novel sequences only": novel.values,
+               "novel count vectors only": novel_counts.values}
     rows, probs = [], {}
     for name, model in models.items():
         t0 = time.time()
         model.fit(train[feats].values, train.y.values)
         probs[name] = model.predict_proba(test[feats].values)[:, 1]
         print(f"Trained {name} in {time.time() - t0:.1f}s")
-        rows.append({"model": name, "subset": "time-split test", **score(test.y.values, probs[name])})
-        rows.append({"model": name, "subset": "novel sequences only", **score(test.y.values[novel.values], probs[name][novel.values])})
+        for subset, mask in subsets.items():
+            y_sub = test.y.values if mask is None else test.y.values[mask]
+            p_sub = probs[name] if mask is None else probs[name][mask]
+            rows.append({"model": name, "subset": subset, **score(y_sub, p_sub)})
         joblib.dump(model, args.models / f"{name}.joblib")
 
     metrics = pd.DataFrame(rows)
@@ -111,59 +195,54 @@ def main():
     # Predictions on the test set, kept for error analysis
     pred = test[["BlockId", "Label", "EvalAnomalyType", "SequenceHash"]].copy()
     pred["novel_sequence"] = novel.values
+    pred["novel_count_vector"] = novel_counts.values
     for name, p in probs.items():
         pred[f"p_{name}"] = p.round(5)
     pred.to_csv(args.outputs / "predictions_test.csv.gz", index=False)
 
-    # Confusion matrices
-    fig, axes = plt.subplots(1, 2, figsize=(10, 4))
-    for ax, (name, p) in zip(axes, probs.items()):
-        ConfusionMatrixDisplay.from_predictions(test.y, (p >= 0.5).astype(int), display_labels=["Normal", "Anomaly"],
-            ax=ax, colorbar=False, values_format=",")
-        ax.set_title(name.replace("_", " ").title())
-    fig.suptitle("Time-split test set (latest 30% of sessions)")
-    fig.tight_layout()
-    fig.savefig(args.outputs / "confusion_matrices.png", dpi=200)
-    plt.close(fig)
+    plot_confusion_matrices(test.y.values, probs, len(train), args.outputs / "confusion_matrices.png")
 
-    #RF importances and LR coefficients
+    # RF importances and LR coefficients 
     rf, lr = models["random_forest"], models["logistic_regression"]
-    imp = pd.DataFrame({"feature": feats, "importance": rf.feature_importances_}).sort_values("importance", ascending=False)
+    imp = pd.DataFrame({"feature": feats, "description": [readable(f) for f in feats],
+                        "importance": rf.feature_importances_}).sort_values("importance", ascending=False)
     imp.to_csv(args.outputs / "rf_feature_importance.csv", index=False)
-    top = imp.head(15).iloc[::-1]
-    fig, ax = plt.subplots(figsize=(7, 5))
-    ax.barh(top.feature.str.replace("f_", "", regex=False), top.importance)
-    ax.set_xlabel("Mean decrease in impurity")
-    ax.set_title("Random Forest: top 15 features")
-    fig.tight_layout()
-    fig.savefig(args.outputs / "rf_feature_importance.png", dpi=200)
-    plt.close(fig)
+    plot_feature_importance(imp, args.outputs / "rf_feature_importance.png")
 
-    coef = pd.DataFrame({"feature": feats, "coefficient": lr.named_steps["clf"].coef_[0]})
+    coef = pd.DataFrame({"feature": feats, "description": [readable(f) for f in feats],
+                         "coefficient": lr.named_steps["clf"].coef_[0]})
     coef["odds_ratio_per_sd"] = np.exp(coef.coefficient)
     coef.sort_values("coefficient", key=abs, ascending=False).to_csv(args.outputs / "lr_coefficients.csv", index=False)
 
-    # 3: leave-one-type-out
+    # 4: leave-one-type-out
     if args.skip_holdout:
         return
     anomalies = df[df.y == 1]
     type_sizes = anomalies.EvalAnomalyType.value_counts()
     held_types = [t for t, n in type_sizes.items() if n >= args.holdout_min]
     test_normal = test[test.y == 0]
-    print(f"\nLeave-one-type-out over {len(held_types)} anomaly types (>= {args.holdout_min} sessions)...")
+    test_types = test.EvalAnomalyType.fillna("").to_numpy()
+    factories = {"logistic_regression": make_lr, "random_forest": lambda: make_rf(HOLDOUT_RF_TREES)}
+
+    # "Recall when seen" baselines use the same model settings as the retrains below, so the
+    # seen/unseen comparison differs only in whether the type was in training.
+    seen_probs = {"logistic_regression": probs["logistic_regression"]}
+    seen_probs["random_forest"] = (factories["random_forest"]().fit(train[feats].values, train.y.values)
+                                   .predict_proba(test[feats].values)[:, 1])
+    print(f"\nLeave-one-type-out over {len(held_types)} anomaly types (>= {args.holdout_min} sessions, "
+          f"RF with {HOLDOUT_RF_TREES} trees)...")
 
     rows = []
     for t in held_types:
         train_wo = train[(train.EvalAnomalyType.fillna("") != t).to_numpy(bool)]
-        unseen = anomalies[(anomalies.EvalAnomalyType.fillna("") == t).to_numpy(bool)]  # every session of type t
-        seen_test = test[(test.EvalAnomalyType.fillna("") == t).to_numpy(bool)]  # for comparison
+        unseen = anomalies[(anomalies.EvalAnomalyType.fillna("") == t).to_numpy(bool)]  
+        seen_mask = test_types == t  
         row = {"anomaly_type": t, "sessions": len(unseen), "distinct_sequences": unseen.SequenceHash.nunique()}
-        for name, factory in (("logistic_regression", make_lr), ("random_forest", lambda: make_rf(100))):
+        for name, factory in factories.items():
             m = factory().fit(train_wo[feats].values, train_wo.y.values)
             row[f"{name}_recall_unseen"] = (m.predict_proba(unseen[feats].values)[:, 1] >= 0.5).mean()
             row[f"{name}_fpr_test_normals"] = (m.predict_proba(test_normal[feats].values)[:, 1] >= 0.5).mean()
-            row[f"{name}_recall_when_seen"] = ((probs[name][(test.EvalAnomalyType.fillna("") == t).to_numpy(bool)] >= 0.5).mean()
-                if len(seen_test) else np.nan)
+            row[f"{name}_recall_when_seen"] = (seen_probs[name][seen_mask] >= 0.5).mean() if seen_mask.any() else np.nan
         rows.append(row)
         print(f"  type {t:>3}: {len(unseen):>5} sessions | RF recall unseen {row['random_forest_recall_unseen']:.3f} "
               f"| LR recall unseen {row['logistic_regression_recall_unseen']:.3f}")
