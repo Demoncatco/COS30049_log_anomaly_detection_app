@@ -68,9 +68,6 @@ def register_subtools():
                 # Log compilation flaws or broken dependencies explicitly without breaking sibling modules
                 console.print(f"[bold red]Warning:[/] Failed to dynamically initialize module '{module_info.name}': {e}")
 
-# Process sub-tool discovery structures prior to interface generation sequences
-register_subtools()
-
 @main_app.callback(invoke_without_command=True)
 def fallback_help_trigger(ctx: typer.Context):
     """
@@ -82,7 +79,9 @@ def fallback_help_trigger(ctx: typer.Context):
 def main():
     """
     Main entry point execution hook.
+    Sub-tools are registered here rather than at import time
     """
+    register_subtools()
     main_app()
 
 if __name__ == "__main__":
