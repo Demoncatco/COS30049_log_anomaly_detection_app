@@ -27,19 +27,23 @@ If you want to contribute, follow these steps ❤️
     # RUN ONE OF THE FOLLOWING COMMANDS
     # Based on your local hardware...
 
+    # Data pipeline and model training only (Assignment 2):
+    pip install -e .
+
+    # With the local LLM (llama-cpp-python, compiled from C++), based on your hardware:
     # For NVIDIA GPUs (CUDA Acceleration):
-    CMAKE_ARGS="-DGGML_CUDA=ON" pip install -e .
+    CMAKE_ARGS="-DGGML_CUDA=ON" pip install -e .[llm]
 
     # For Apple Silicon MacBooks (Metal Acceleration):
-    CMAKE_ARGS="-DGGML_METAL=ON" pip install -e .
+    CMAKE_ARGS="-DGGML_METAL=ON" pip install -e .[llm]
 
     # For standard CPUs (enables vector instructions):
-    pip install -e .
+    pip install -e .[llm]
     ```
     If you're a developer, I recommend adding the `[dev]` tag for the optional dependencies:
     ```powershell
-    # Don't forget to add your hardware tags in front (if needed)
-    pip install -e .[dev]
+    # Combine tags as needed, e.g. both the local LLM and developer tools:
+    pip install -e .[llm,dev]
     ```
     You can now run any of the commands in the [reference examples](#-command-reference-examples) (with the .venv activated)
 3. In your terminal, navigate to the frontend folder and install package.json dependencies:
