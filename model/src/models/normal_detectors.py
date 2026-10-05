@@ -5,6 +5,9 @@ back-off to shorter contexts and start/end markers (so a session that stops earl
 
 PCAResidual: Xu et al. (2009, Sec. 5). TF-IDF weighted counts, 95% variance subspace, Q-statistic
 threshold at alpha = 0.001. weighting="raw" skips TF-IDF. IDF uses normal training sessions only.
+
+ParameterGaussian: DeepLog's parameter-value idea (Sec. 3.2), simplified. One Gaussian per numeric
+value; a session is flagged if any value is outside the 99.9% interval (|z| > 3.29).
 """
 from collections import Counter, defaultdict
 
@@ -117,3 +120,29 @@ class PCAResidual:
 
     def predict(self, X):
         return (self.spe(X) > self.threshold).astype(int)
+
+
+class ParameterGaussian:
+    """Flags sessions whose numeric values are improbable under Gaussians fitted to normal sessions."""
+    def __init__(self, z_threshold=3.29):
+        self.z_threshold = z_threshold
+
+    def fit(self, frame):
+        self.columns = list(frame.columns)
+        self.mean = frame.mean().to_numpy()
+        self.std = frame.std(ddof=0).replace(0, np.nan).to_numpy()  # constant columns are never flagged
+        return self
+
+    def z_scores(self, frame):
+        return (frame[self.columns].to_numpy(dtype=float) - self.mean) / self.std
+
+    def predict(self, frame):
+        """1 = anomaly, 0 = normal. Missing values are ignored."""
+        z = np.nan_to_num(np.abs(self.z_scores(frame)), nan=0.0)
+        return (z > self.z_threshold).any(axis=1).astype(int)
+
+    def explain(self, frame):
+        """(column, z-score) of the most extreme value in each session."""
+        z = np.nan_to_num(self.z_scores(frame), nan=0.0)
+        worst = np.abs(z).argmax(axis=1)
+        return [(self.columns[j], z[i, j]) for i, j in enumerate(worst)]

@@ -96,11 +96,15 @@ COS30049_log_anomaly_detection_app/  # Repository root folder
             interim/                 # Line-level CSVs from the cleaner (gitignored)
             processed/               # Sessions and features used by the final models
             reference/loghub_hdfs_v1/  # Official Loghub HDFS_v1 files (gzipped)
+            reference/loghub_openstack/  # Loghub OpenStack logs and labels (gzipped)
+        src/data/
+            build_openstack_sessions.py  # OpenStack logs -> VM sessions in the HDFS session layout
         src/models/
             train_classifiers.py     # Trains and evaluates both classifiers
             cluster_anomalies.py     # Clusters the anomaly class and profiles each cluster
             train_normal_detector.py # Normal-only detectors compared with the classifiers
-            normal_detectors.py      # N-gram and PCA detector classes used by saved models
+            normal_detectors.py      # N-gram, PCA and parameter detector classes used by saved models
+            evaluate_openstack.py    # Normal-only detectors on the OpenStack sessions
             feature_labels.py        # Plain-language names for the 41 features
             transforms.py            # Transform used inside the saved LR model
         models/                      # Trained models (.joblib) and feature column order
@@ -348,13 +352,27 @@ Outputs in `model/outputs/`: `metrics_normal_only.csv`, `unseen_type_recall.csv/
 
 ---
 
-### 12. Regenerating All Results
+### 12. Second System: OpenStack
+Checks whether the normal-only detectors work on a different distributed system. The Loghub OpenStack logs (2,069 virtual machine sessions, 4 labelled anomalies) are committed in gzipped form, so this runs without any download. Run from the **repo root**:
+
+```powershell
+python model/src/data/build_openstack_sessions.py --input-dir model/data/reference/loghub_openstack --output model/data/processed/openstack_sessions.csv.gz --templates model/data/processed/openstack_templates.csv
+python model/src/models/evaluate_openstack.py --sessions model/data/processed/openstack_sessions.csv.gz
+```
+
+The first script groups lines by VM instance, turns each message into an event type by masking its variable parts, and extracts the "Took *x* seconds to ..." timings. Its output has the same columns as the HDFS sessions file (with `SessionId` in place of `BlockId`). The second script fits the n-gram, PCA and a timing-value detector on `openstack_normal1.log` and tests on the other two files. Outputs in `model/outputs/`: `metrics_openstack.csv`, `openstack_parameter_summary.csv`, `predictions_openstack_test.csv` and `openstack_build_times.png`. Models are saved as `model/models/openstack_ngram.joblib` and `openstack_parameters.joblib`.
+
+---
+
+### 13. Regenerating All Results
 The processed sessions and features are committed, so all results can be rebuilt from the **repo root** in about 5 minutes. Run in this order, since the last script reads the classifiers' outputs:
 
 ```powershell
 python model/src/models/train_classifiers.py --features model/data/processed/hdfs_features.csv.gz
 python model/src/models/cluster_anomalies.py --features model/data/processed/hdfs_features.csv.gz --sessions model/data/processed/hdfs_sessions.csv.gz
 python model/src/models/train_normal_detector.py --features model/data/processed/hdfs_features.csv.gz --sessions model/data/processed/hdfs_sessions.csv.gz --sweep
+python model/src/data/build_openstack_sessions.py --input-dir model/data/reference/loghub_openstack --output model/data/processed/openstack_sessions.csv.gz --templates model/data/processed/openstack_templates.csv
+python model/src/models/evaluate_openstack.py --sessions model/data/processed/openstack_sessions.csv.gz
 ```
 
 To rebuild the sessions and features themselves from the raw log first, follow [Real HDFS Data](#6-real-hdfs-data-assignment-2) and then [Feature Builder](#7-feature-builder-features). These commands overwrite committed files; to discard local results afterwards, run `git restore model/data model/models model/outputs`.
