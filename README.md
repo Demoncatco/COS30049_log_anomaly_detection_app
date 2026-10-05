@@ -98,6 +98,9 @@ COS30049_log_anomaly_detection_app/  # Repository root folder
             reference/loghub_hdfs_v1/  # Official Loghub HDFS_v1 files (gzipped)
         src/models/
             train_classifiers.py     # Trains and evaluates both classifiers
+            cluster_anomalies.py     # Clusters the anomaly class and profiles each cluster
+            train_normal_detector.py # Normal-only detectors compared with the classifiers
+            normal_detectors.py      # N-gram and PCA detector classes used by saved models
             feature_labels.py        # Plain-language names for the 41 features
             transforms.py            # Transform used inside the saved LR model
         models/                      # Trained models (.joblib) and feature column order
@@ -317,7 +320,44 @@ sessions["predicted"] = (sessions.anomaly_probability >= 0.5).map({True: "Anomal
 print(sessions[["BlockId", "anomaly_probability", "predicted"]].head())
 ```
 
+The normal-only detectors work on event sequences rather than the feature columns. With the same `sys.path` line, `joblib.load("model/models/ngram_next_event.joblib")` gives a model whose `predict()` takes a list of sessions, each a list of event IDs (e.g. `[["E5", "E22"]]`), and whose `first_surprise()` says which event in a session looked wrong. `joblib.load("model/models/pca_residual.joblib")` gives the PCA detector, whose `predict()` takes the 29 event-count columns (`f_cnt_E1` to `f_cnt_E29`, in order). Both return 1 for anomaly and 0 for normal.
+
 To score a new HDFS log, run it through steps 1 to 3 of [Real HDFS Data](#6-real-hdfs-data-assignment-2), then `anomalous features build` without `--split-quantile`, and point the snippet at that features file. Sessions must be built with `--intervals`; without it the gap features are skipped and the file has 39 columns instead of the 41 the models expect.
+
+---
+
+### 10. Clustering the Anomalies (`cluster_anomalies.py`)
+Groups the 16,838 anomaly sessions into clusters without using any labels, then describes each cluster by how its average features differ from all anomalies. It also saves real example sessions closest to each cluster's centre, and checks the clusters against Loghub's anomaly types. Run from the **repo root**:
+
+```powershell
+python model/src/models/cluster_anomalies.py --features model/data/processed/hdfs_features.csv.gz --sessions model/data/processed/hdfs_sessions.csv.gz
+```
+
+Outputs in `model/outputs/`: `clustering_k_selection.csv/.png` (elbow and silhouette for K = 2 to 10), `clustering_composition.csv`, `clustering_profiles.csv/.png`, `clustering_examples.csv` and `clustering_assignments.csv.gz`. The fitted model is saved as `model/models/anomaly_clusters.joblib`. Use `--k` to profile a different number of clusters (default 6).
+
+---
+
+### 11. Normal-Only Detectors (`train_normal_detector.py`)
+Trains detectors on normal training sessions only, so every anomaly type is new to them: the N-gram next-event model from DeepLog (Du et al., 2017) with DeepLog's top-g rule, and the PCA residual detector of Xu et al. (2009), fitted on both TF-IDF weighted and raw event counts as in that paper. Compares them with the classifiers on the same test set, including how well each catches anomaly types it never learned. Run from the **repo root**, after `train_classifiers.py` (it reads that script's predictions and leave-one-type-out results):
+
+```powershell
+python model/src/models/train_normal_detector.py --features model/data/processed/hdfs_features.csv.gz --sessions model/data/processed/hdfs_sessions.csv.gz --sweep
+```
+
+Outputs in `model/outputs/`: `metrics_normal_only.csv`, `unseen_type_recall.csv/.png`, `ngram_history_sensitivity.csv` (from `--sweep`, about 30 seconds extra) and `predictions_normal_only_test.csv.gz`. In these files `pca` is the TF-IDF version and `pca_raw` the raw-count version. Models are saved as `model/models/ngram_next_event.joblib` and `pca_residual.joblib` (TF-IDF version; the raw-count version is evaluated but not saved).
+
+---
+
+### 12. Regenerating All Results
+The processed sessions and features are committed, so all results can be rebuilt from the **repo root** in about 5 minutes. Run in this order, since the last script reads the classifiers' outputs:
+
+```powershell
+python model/src/models/train_classifiers.py --features model/data/processed/hdfs_features.csv.gz
+python model/src/models/cluster_anomalies.py --features model/data/processed/hdfs_features.csv.gz --sessions model/data/processed/hdfs_sessions.csv.gz
+python model/src/models/train_normal_detector.py --features model/data/processed/hdfs_features.csv.gz --sessions model/data/processed/hdfs_sessions.csv.gz --sweep
+```
+
+To rebuild the sessions and features themselves from the raw log first, follow [Real HDFS Data](#6-real-hdfs-data-assignment-2) and then [Feature Builder](#7-feature-builder-features). These commands overwrite committed files; to discard local results afterwards, run `git restore model/data model/models model/outputs`.
 
 ---
 
