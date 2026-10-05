@@ -46,3 +46,20 @@ hdfs_lines.csv   Line-level CSV from: anomalous cleaner clean -p hdfs -f blk_
 unmatched.txt    Lines matching no event template, from: anomalous sessions build --unmatched
 These are rebuilt from HDFS.log by the commands in the root README ("Real HDFS Data"),
 so no checksums are recorded for them.
+
+
+4. OPENSTACK LOGS  (location: model/data/reference/loghub_openstack/, committed)
+--------------------------------------------------------------------------------
+Source:   Kaggle dataset "loghub-cross-domain-logs-hdfs-bgl-openstack" (praanjaljain), folder
+          OpenStack/, a mirror of the Loghub OpenStack dataset (Zhu et al., 2023), originally
+          generated for DeepLog (Du et al., 2017). The three logs are committed as gzip -9 -n
+          copies; anomaly_labels.txt is committed as-is. Checksums of the uncompressed originals:
+
+File                          Bytes         SHA256
+openstack_normal1.log         15,499,595    4e4d47347bdae198056bb3b0a8a755e1cb0100d6c6a30bbd4058684234769199
+openstack_normal2.log         40,506,365    3c51741dcea1fb0731d1f86588b12587707e7abea01e725ee16c9441b8b68db7
+openstack_abnormal.log        5,436,122     7ab718fbb2f2b804893955cecf37ad9533cfa0efaf5b03009474d5bb019b6af4
+anomaly_labels.txt            243           0882aa484f285e3dda476ff39ed739603c446f27b76bb113e284cda6ebb09d0b
+
+Used by:  model/src/data/build_openstack_sessions.py (reads the .gz files directly)
+Contents: 207,820 lines; 2,069 VM instance sessions, 4 labelled anomalous.
