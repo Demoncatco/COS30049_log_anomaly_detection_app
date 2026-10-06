@@ -1,6 +1,6 @@
 # === Build Configuration ===
 [build-system]
-requires = ["setuptools>=61.0.0", "wheel", "cmake>=3.14", "scikit-build-core"]
+requires = ["setuptools>=61.0.0", "wheel"]   # cmake is only needed by llama-cpp-python, which builds itself
 build-backend = "setuptools.build_meta"
 
 # === Project Metadata ===
@@ -12,11 +12,12 @@ readme = "README.md"
 requires-python = ">=3.14"
 license = { text = "MIT" }
 classifiers = [
-    "Development Status :: Alpha",
+    "Development Status :: 3 - Alpha",
     "Programming Language :: Python :: 3.14",
     "Framework :: FastAPI",
     "Intended Audience :: Education",
-    "Topic :: Autonomous Log Parsing :: Network Security",
+    "Topic :: System :: Logging",
+    "Topic :: Security",
 ]
 
 # === Runtime Configuration ===
@@ -27,9 +28,6 @@ dependencies = [
     "uvicorn[standard]>=0.30.0",    # Local server to host the local FastAPI endpoints
     "pydantic>=2.12.0",             # Type-safe data validation (to prevent Python 3.14 v1 compatibility crashes)
     "anyio>=4.0.0",                 # Manages asynchronous thread pools so local model inference won't block the API
-
-    # Local AI Models
-    "llama-cpp-python>=0.3.34",     # Python bindings for llama.cpp (runs quantized GGUF models at native C++ speeds)
 
     # Persistence Handlers
     "watchdog>=6.0.0",              # Asynchronous OS filesystem listener for managing persistent storage of log files
@@ -44,9 +42,16 @@ dependencies = [
 [project.scripts]
 anomalous = "cli:main"
 
-# === Optional Development Tools ===
-# Installed optionally via `pip install -e .[dev]` for developers
+# === Optional Dependencies ===
 [project.optional-dependencies]
+# Local AI models, installed via `pip install -e .[llm]` (needed from Assignment 3).
+# Optional because it compiles from C++ (Visual Studio Build Tools on Windows), and a failed
+# compile would otherwise fail the whole backend install. Approved change request.
+llm = [
+    "llama-cpp-python>=0.3.34",     # Python bindings for llama.cpp (runs quantized GGUF models at native C++ speeds)
+]
+
+# Developer tools, installed via `pip install -e .[dev]`
 dev = [
     "pytest>=8.0.0",                # Highly scalable automated testing framework
     "ruff>=0.3.0",                  # Strict code formatter to keep codebase clean

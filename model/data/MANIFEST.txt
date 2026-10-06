@@ -8,7 +8,7 @@ ours by comparing SHA256 checksums:
     Linux/macOS: sha256sum <file>
 
 Committed data (reference .gz files, processed sessions) is tracked by git itself; the
-checksums of the committed .gz files are listed in data/reference/loghub_hdfs_v1/README.md.
+checksums of the committed .gz files are listed in data/reference/loghub_hdfs_v1/loghub_README.md.
 
 
 1. RAW LOG  (location: model/data/raw/, gitignored)

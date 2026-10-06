@@ -22,37 +22,41 @@ If you want to contribute, follow these steps ❤️
     ```
     . .venv\Scripts\Activate.ps1
     ```
-4. Run *one* of these installation commands in your terminal
+6. Run *one* of these installation commands in your terminal
     ```powershell
     # RUN ONE OF THE FOLLOWING COMMANDS
     # Based on your local hardware...
 
+    # Data pipeline and model training only (Assignment 2):
+    pip install -e .
+
+    # With the local LLM (llama-cpp-python, compiled from C++), based on your hardware:
     # For NVIDIA GPUs (CUDA Acceleration):
-    CMAKE_ARGS="-DGGML_CUDA=ON" pip install -e .
+    CMAKE_ARGS="-DGGML_CUDA=ON" pip install -e .[llm]
 
     # For Apple Silicon MacBooks (Metal Acceleration):
-    CMAKE_ARGS="-DGGML_METAL=ON" pip install -e .
+    CMAKE_ARGS="-DGGML_METAL=ON" pip install -e .[llm]
 
     # For standard CPUs (enables vector instructions):
-    pip install -e .
+    pip install -e .[llm]
     ```
     If you're a developer, I recommend adding the `[dev]` tag for the optional dependencies:
     ```powershell
-    # Don't forget to add your hardware tags in front (if needed)
-    pip install -e .[dev]
+    # Combine tags as needed, e.g. both the local LLM and developer tools:
+    pip install -e .[llm,dev]
     ```
     You can now run any of the commands in the [reference examples](#-command-reference-examples) (with the .venv activated)
-3. In your terminal, navigate to the frontend folder and install package.json dependencies:
+7. In your terminal, navigate to the frontend folder and install package.json dependencies:
     ```powershell
     cd frontend
     npm install
     ```
-4. Launch the development server:
+8. Launch the development server:
     ```powershell
     # This also spins-up the backend server
     npm run dev
     ```
-5. Open the link provided in terminal (ctrl+click)
+9. Open the link provided in terminal (ctrl+click)
 
 ---
 
@@ -69,6 +73,7 @@ COS30049_log_anomaly_detection_app/  # Repository root folder
             cli_verify.py            # Tokenizer pre-flight validation checker
             cli_pipeline.py          # End-to-end integration test runner
             cli_sessions.py          # HDFS session builder and reference validator
+            cli_features.py          # Session-to-feature-vector builder and count checker
 
     frontend/                        # React application (powered by Vite)
         public/                      # Static assets (icons, images, etc)
@@ -83,7 +88,20 @@ COS30049_log_anomaly_detection_app/  # Repository root folder
         package.json                 # Scripts, dependencies, and metadata
         vite.config.js               # Plugin and building configuration
     
-    model/                           # Data parsing tools and embeddings
+    model/                           # Assignment 2 data, training code, and results
+        env.yml                      # Conda environment (pinned library versions)
+        data/
+            MANIFEST.txt             # Checksums and sources for gitignored large files
+            raw/                     # HDFS.log goes here (gitignored, 1.5 GB)
+            interim/                 # Line-level CSVs from the cleaner (gitignored)
+            processed/               # Sessions and features used by the final models
+            reference/loghub_hdfs_v1/  # Official Loghub HDFS_v1 files (gzipped)
+        src/models/
+            train_classifiers.py     # Trains and evaluates both classifiers
+            feature_labels.py        # Plain-language names for the 41 features
+            transforms.py            # Transform used inside the saved LR model
+        models/                      # Trained models (.joblib) and feature column order
+        outputs/                     # Metrics, figures, and test-set predictions
 ```
 
 ---
@@ -238,6 +256,78 @@ anomalous sessions build -i ../model/data/interim/hdfs_lines.csv -t ../model/dat
 # 4. Integrity gate on the session-level output
 anomalous verify check -f ../model/data/processed/hdfs_sessions.csv.gz -s hdfs-sessions
 ```
+
+---
+
+### 7. Feature Builder (`features`)
+**Non-Technical Explanation:** Machine learning models can't read a list of events like "E5 E22 E9". This tool turns every session into a fixed row of 41 numbers the model can learn from, how often each event happened, how long the session lasted, whether any normal step of a block's life went missing, and how many error-type events appeared.
+
+```powershell
+# Build features, split sessions by time (earliest 70% train / latest 30% test), attach anomaly
+# types for evaluation, and check our event counts against Loghub's official matrix
+anomalous features build -s ../model/data/processed/hdfs_sessions.csv.gz -t ../model/data/reference/loghub_hdfs_v1/HDFS_log_templates.csv -o ../model/data/processed/hdfs_features.csv.gz --split-quantile 0.7 -r ../model/data/reference/loghub_hdfs_v1/Event_traces.csv.gz --check-matrix ../model/data/reference/loghub_hdfs_v1/Event_occurrence_matrix.csv.gz
+
+# Re-run just the count check on an existing features file
+anomalous features check -f ../model/data/processed/hdfs_features.csv.gz -m ../model/data/reference/loghub_hdfs_v1/Event_occurrence_matrix.csv.gz
+```
+
+---
+
+### 8. Model Training (`model/src/models`)
+Trains the Logistic Regression baseline and the Random Forest, then evaluates both four ways:
+
+1. On the time-split test set (trained on the earliest 70% of sessions, tested on the latest 30%).
+2. On test sessions whose exact event sequence never appeared in training.
+3. On the stricter subset whose event-count vector never appeared in training (the hardest slice).
+4. By leaving each anomaly type out of training in turn and checking how much of it is still caught.
+
+Run from the **repo root**:
+
+```powershell
+python model/src/models/train_classifiers.py --features model/data/processed/hdfs_features.csv.gz
+```
+
+Outputs: trained models in `model/models/`; metrics, figures and test-set predictions in `model/outputs/`. Add `--skip-holdout` for a faster run without the leave-one-type-out experiment.
+
+Random Forest scores can differ by a session or two on library versions other than the ones pinned in `model/env.yml`.
+
+---
+
+### 9. Using a Trained Model for Prediction
+The saved models take the 41 feature columns listed in `model/models/feature_columns.json`, in that order, and return the probability that each session is an anomaly. A session is flagged when that probability is 0.5 or higher (the threshold used for all reported results).
+
+Run this from the **repo root** (inside the conda or venv environment):
+
+```python
+import json
+import sys
+
+import joblib
+import pandas as pd
+
+sys.path.insert(0, "model/src/models")  # lets the saved Logistic Regression find its transforms
+
+model = joblib.load("model/models/random_forest.joblib")  # or logistic_regression.joblib
+feature_cols = json.loads(open("model/models/feature_columns.json").read())
+
+sessions = pd.read_csv("model/data/processed/hdfs_features.csv.gz")
+sessions["anomaly_probability"] = model.predict_proba(sessions[feature_cols].values)[:, 1]
+sessions["predicted"] = (sessions.anomaly_probability >= 0.5).map({True: "Anomaly", False: "Normal"})
+
+print(sessions[["BlockId", "anomaly_probability", "predicted"]].head())
+```
+
+To score a new HDFS log, run it through steps 1 to 3 of [Real HDFS Data](#6-real-hdfs-data-assignment-2), then `anomalous features build` without `--split-quantile`, and point the snippet at that features file. Sessions must be built with `--intervals`; without it the gap features are skipped and the file has 39 columns instead of the 41 the models expect.
+
+---
+
+### Conda Environment (for markers)
+```powershell
+conda env create -f model/env.yml
+conda activate anomalous
+pip install -e backend --no-deps
+```
+The last line registers the `anomalous` command without installing the server and local-LLM packages, which the data pipeline and training don't need.
 
 ---
 

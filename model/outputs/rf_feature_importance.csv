@@ -1,0 +1,42 @@
+feature,description,importance
+f_cnt_E20,Times seen: failed to delete block (not found) (E20),0.1399547477701644
+f_num_unique_events,Number of different event types,0.11449261515186795
+f_num_events,Total events in session,0.09479699597806433
+f_cnt_E26,Times seen: NameNode recorded a stored copy (E26),0.09385919914912119
+f_inv_unrecorded_receives,Receives never recorded by NameNode (E5 - E26),0.062066498156428375
+f_cnt_E27,Times seen: duplicate 'stored copy' report (E27),0.043845566506871575
+f_inv_unfinished_receives,Receives started but never finished (E5 - E6 - E9),0.04283136105680781
+f_num_error_events,Number of error/exception events,0.02825417015667908
+f_cnt_E21,Times seen: block file deleted (E21),0.027174533383504052
+f_cnt_E28,Times seen: 'stored copy' report for deleted file (E28),0.026365443912920568
+f_mean_gap_sec,Average pause between events (s),0.025672389643922475
+f_cnt_E9,Times seen: finished receiving block (with sender) (E9),0.023082906350276135
+f_ends_in_error,Session ends on an error event (yes/no),0.02161103516241443
+f_cnt_E18,Times seen: started transferring block (E18),0.021430577530709233
+f_cnt_E25,Times seen: NameNode asked node to copy block (E25),0.02133924763565071
+f_missing_namenode_record,No NameNode 'stored copy' record at all (yes/no),0.0212854188498706
+f_duration_sec,Session length (seconds),0.021031850238266193
+f_cnt_E5,Times seen: started receiving block (E5),0.020518694660170606
+f_cnt_E2,Times seen: block verification succeeded (E2),0.019907082168841555
+f_cnt_E11,Times seen: PacketResponder terminating (E11),0.018766212188112693
+f_cnt_E3,Times seen: block served to a client (E3),0.01826253313282966
+f_cnt_E6,Times seen: finished receiving block (DataNode) (E6),0.014977203997575048
+f_cnt_E4,Times seen: exception while serving block (E4),0.014553440583763896
+f_cnt_E13,Times seen: received empty packet (E13),0.014441874819068286
+f_missing_completion,No 'finished receiving' event at all (yes/no),0.013744482708367273
+f_max_gap_sec,Longest pause between events (s),0.01343231991587244
+f_cnt_E16,Times seen: block sent to another node (E16),0.012239478842988469
+f_inv_undeleted_invalidations,Marked for deletion but never deleted (E23 - E21),0.006817080200109857
+f_cnt_E23,Times seen: block marked for deletion (E23),0.0023939277612717697
+f_cnt_E7,Times seen: exception in writeBlock (E7),0.0005325461521548605
+f_cnt_E29,Times seen: replication timed out (E29),0.000131199001876277
+f_cnt_E14,Times seen: exception while receiving block (E14),7.662779465059975e-05
+f_cnt_E10,Times seen: PacketResponder exception (E10),5.73041131205228e-05
+f_cnt_E17,Times seen: failed to transfer block (E17),2.0687640962060477e-05
+f_cnt_E15,Times seen: block file offset changed (E15),1.4861827126902655e-05
+f_cnt_E8,Times seen: PacketResponder interrupted (E8),1.0152067687878247e-05
+f_cnt_E1,Times seen: block added that already exists (E1),5.022254682832108e-06
+f_cnt_E19,Times seen: block reopened (E19),1.8869241663059884e-06
+f_cnt_E12,Times seen: exception writing block to mirror (E12),6.692767922120813e-07
+f_cnt_E24,Times seen: block dropped from replication queue (E24),1.5533426885933764e-07
+f_cnt_E22,Times seen: NameNode allocated new block (E22),0.0
