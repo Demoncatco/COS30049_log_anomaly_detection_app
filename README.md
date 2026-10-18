@@ -42,7 +42,7 @@ If you want to contribute, follow these steps ❤️
     ```
     If you're a developer, I recommend adding the `[dev]` tag for the optional dependencies:
     ```powershell
-    # Combine tags as needed, e.g. both the local LLM and developer tools:
+    # Combine tags as needed, like both the local LLM and developer tools:
     pip install -e .[llm,dev]
     ```
     You can now run any of the commands in the [reference examples](#-command-reference-examples) (with the .venv activated)
