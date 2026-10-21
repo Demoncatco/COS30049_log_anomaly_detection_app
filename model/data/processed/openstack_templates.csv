@@ -1,0 +1,55 @@
+EventId,Level,Component,Template,Occurrences
+O1,INFO,nova.osapi_compute.wsgi.server,"<*> ""GET <*><*><*> HTTP<*>"" status: <*> len: <*> time: <*>",67509
+O2,INFO,nova.metadata.wsgi.server,"<*>,<*> ""GET <*> HTTP<*>"" status: <*> len: <*> time: <*>",20403
+O3,INFO,nova.virt.libvirt.imagecache,image <*> at (<*><*>): checking,12043
+O4,INFO,nova.virt.libvirt.imagecache,"image <*> at (<*><*>): in use: on this node <*> local, <*> on other nodes sharing this instance storage",12043
+O5,INFO,nova.virt.libvirt.imagecache,Active base files: <*><*>,12035
+O6,INFO,nova.osapi_compute.wsgi.server,"<*> ""POST <*><*><*> HTTP<*>"" status: <*> len: <*> time: <*>",6194
+O7,INFO,nova.compute.manager,VM Resumed (Lifecycle Event),4132
+O8,INFO,nova.compute.manager,During sync_power_state the instance has a pending task (spawning). Skip.,4049
+O9,INFO,nova.virt.libvirt.imagecache,Removable base files: <*><*>,3059
+O10,WARNING,nova.virt.libvirt.imagecache,Unknown base file: <*><*>,3059
+O11,INFO,nova.osapi_compute.wsgi.server,"<*> ""GET <*><*><*><*> HTTP<*>"" status: <*> len: <*> time: <*>",2210
+O12,INFO,nova.compute.manager,VM Stopped (Lifecycle Event),2067
+O13,INFO,nova.compute.manager,Took <*> seconds to build instance.,2066
+O14,INFO,nova.compute.manager,Took <*> seconds to spawn the instance on the hypervisor.,2066
+O15,INFO,nova.compute.manager,VM Paused (Lifecycle Event),2066
+O16,INFO,nova.compute.manager,VM Started (Lifecycle Event),2066
+O17,INFO,nova.virt.libvirt.driver,Creating image,2066
+O18,INFO,nova.virt.libvirt.driver,Instance spawned successfully.,2066
+O19,INFO,nova.api.openstack.compute.server_external_events,Creating event network-vif-plugged:<*> for instance <*>,2065
+O20,INFO,nova.compute.claims,"Attempting claim: memory <*> MB, disk <*> GB, vcpus <*> CPU",2065
+O21,INFO,nova.compute.claims,Claim successful,2065
+O22,INFO,nova.compute.claims,"Total disk: <*> GB, used: <*> GB",2065
+O23,INFO,nova.compute.claims,"Total memory: <*> MB, used: <*> MB",2065
+O24,INFO,nova.compute.claims,"Total vcpu: <*> VCPU, used: <*> VCPU",2065
+O25,INFO,nova.compute.claims,"disk limit not specified, defaulting to unlimited",2065
+O26,INFO,nova.compute.claims,"memory limit: <*> MB, free: <*> MB",2065
+O27,INFO,nova.compute.claims,"vcpu limit not specified, defaulting to unlimited",2065
+O28,INFO,nova.compute.manager,Took <*> seconds to deallocate network for instance.,2065
+O29,INFO,nova.api.openstack.wsgi,HTTP exception thrown: No instances found for any event,2064
+O30,INFO,nova.compute.manager,Terminating instance,2064
+O31,INFO,nova.compute.manager,Took <*> seconds to destroy the instance on the hypervisor.,2064
+O32,INFO,nova.osapi_compute.wsgi.server,"<*> ""DELETE <*><*><*><*> HTTP<*>"" status: <*> len: <*> time: <*>",2064
+O33,INFO,nova.virt.libvirt.driver,Deleting instance files <*><*>_del,2064
+O34,INFO,nova.virt.libvirt.driver,Deletion of <*><*>_del complete,2064
+O35,INFO,nova.virt.libvirt.driver,Instance destroyed successfully.,2064
+O36,INFO,nova.virt.libvirt.imagecache,Removing base or swap file: <*><*>,2064
+O37,INFO,nova.compute.resource_tracker,Auditing locally available compute resources for node cp<*>.slowvm<*>.tcloud-pg<*>.utah.cloudlab.us,1739
+O38,INFO,nova.compute.resource_tracker,Compute_service record updated for cp<*>.slowvm<*>.tcloud-pg<*>.utah.cloudlab.us:cp<*>.slowvm<*>.tcloud-pg<*>.utah.cloudlab.us,1739
+O39,INFO,nova.compute.resource_tracker,Final resource view: name=cp<*>.slowvm<*>.tcloud-pg<*>.utah.cloudlab.us phys_ram=<*>MB used_ram=<*>MB phys_disk=<*>GB used_disk=<*>GB total_vcpus=<*> used_vcpus=<*> pci_stats=[],1739
+O40,INFO,nova.compute.resource_tracker,"Total usable vcpus: <*>, total allocated vcpus: <*>",1739
+O41,INFO,nova.virt.libvirt.imagecache,Base or swap file too young to remove: <*><*>,995
+O42,INFO,nova.scheduler.host_manager,Successfully synced instances from host 'cp<*>.slowvm<*>.tcloud-pg<*>.utah.cloudlab.us'.,502
+O43,INFO,nova.scheduler.host_manager,The instance sync for host 'cp<*>.slowvm<*>.tcloud-pg<*>.utah.cloudlab.us' did not match. Re-created its InstanceList.,364
+O44,INFO,nova.osapi_compute.wsgi.server,"<*> ""GET <*><*><*>?all_tenants=True&changes-since=<*><*><*>T<*>%<*>A<*>%<*>A<*>%<*>B<*>%<*>A<*> HTTP<*>"" status: <*> len: <*> time: <*>",177
+O45,INFO,nova.osapi_compute.wsgi.server,"<*> ""GET <*><*><*>?all_tenants=True&changes-since=<*><*><*>T<*>%<*>A<*>%<*>A<*>%<*>B<*>%<*>A<*>&host=cp<*>.slowvm<*>.tcloud-pg<*>.utah.cloudlab.us HTTP<*>"" status: <*> len: <*> time: <*>",176
+O46,WARNING,nova.compute.manager,"While synchronizing instance power states, found <*> instances in the database and <*> instances on the hypervisor.",45
+O47,INFO,nova.compute.manager,Running instance usage audit for host cp<*>.slowvm<*>.tcloud-pg<*>.utah.cloudlab.us from <*><*><*> <*>:<*>:<*> to <*><*><*> <*>:<*>:<*>. <*> instances.,30
+O48,WARNING,nova.virt.libvirt.driver,"couldn't obtain the vcpu count from domain id: <*>, exception: Requested operation is not valid: cpu affinity is not supported",12
+O49,ERROR,oslo_service.periodic_task,Error during ComputeManager._run_image_cache_manager_pass,8
+O50,INFO,nova.compute.manager,During sync_power_state the instance has a pending task (deleting). Skip.,3
+O51,CRITICAL,keystonemiddleware.auth_token,Unable to validate token: Failed to fetch token data from identity server,2
+O52,ERROR,keystonemiddleware.auth_token,Bad response code while validating token: <*>,2
+O53,WARNING,keystonemiddleware.auth_token,"Identity response: <!DOCTYPE HTML PUBLIC ""-/<*><*> HTML <*>/<*>"">",2
+O54,INFO,nova.compute.manager,During sync_power_state the instance has a pending task (networking). Skip.,1
