@@ -1,11 +1,59 @@
 # Anomalous
 > Log anomaly detection app for COS30049  
-> Powered by a (model name here) variant  
-> Incorporates custom training techniques  
+> Powered by machine learning algorithms  
+> Implements custom training techniques  
 
 ---
 
-## Quick Start Guide
+## 1. Recommended Installation
+**For the full power of Anomalous, install *all* optional dependencies:**
+```powershell
+# Navigate to the backend folder:
+cd backend
+
+# Create a virtual environment (if you don't have one):
+py -3.14 -m venv .venv
+
+# Activate the virtual environment (always do this):
+. .venv\Scripts\Activate.ps1
+
+# Install the required dependencies to the environment:
+pip install -e .[llm,dev]
+```
+
+## 2. Download Router and Investigator
+
+1. `MiniCPM5-1B-Agentic-Tooluse-v3.Q4_K_M.gguf` (small tool-capable routing model)
+  - Fast routing agent that uses tools to assemble a prompt for specialist agents
+  - **Download it here:** https://huggingface.co/ewin-reg/MiniCPM5-1B-Agentic-Tooluse-v3-GGUF
+
+2. `qwen2.5-coder-3b-instruct-q4_k_m.gguf` (small instructional parsing model)
+  - Analyses the output data from tool calls for investigative responses to users
+  - **Download it here:** https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct-GGUF
+
+Download the GGUFs and drop them into the `backend/models` folder!  
+*Once implemented, the parsing model will report on machine learning outputs.*  
+
+## 3. Launching Anomalous
+**Simply run the commands below (from the `backend` folder):**
+```powershell
+# Verify server persistence
+anomalous server verify
+
+# Launch the backend and frontend
+anomalous server start
+
+# Wait a moment for the frontend link
+# Open it, and confirm backend status
+# Close server from console: Ctrl + C
+
+# Confirm ports are closed (optional):
+anomalous cleanup free
+```
+
+---
+
+## Detailed Setup Guide
 If you want to contribute, follow these steps ❤️  
 
 1. Clone the repository (I recommend GitHub Desktop)
@@ -39,11 +87,9 @@ If you want to contribute, follow these steps ❤️
 
     # For standard CPUs (enables vector instructions):
     pip install -e .[llm]
-    ```
-    If you're a developer, I recommend adding the `[dev]` tag for the optional dependencies:
-    ```powershell
-    # Combine tags as needed, e.g. both the local LLM and developer tools:
-    pip install -e .[llm,dev]
+
+    # For development testing and code linting:
+    pip install -e .[dev]
     ```
     You can now run any of the commands in the [reference examples](#-command-reference-examples) (with the .venv activated)
 7. In your terminal, navigate to the frontend folder and install package.json dependencies:
@@ -53,7 +99,7 @@ If you want to contribute, follow these steps ❤️
     ```
 8. Launch the development server:
     ```powershell
-    # This also spins-up the backend server
+    # This also spins-up the backend server:
     npm run dev
     ```
 9. Open the link provided in terminal (ctrl+click)
@@ -74,6 +120,8 @@ COS30049_log_anomaly_detection_app/  # Repository root folder
             cli_pipeline.py          # End-to-end integration test runner
             cli_sessions.py          # HDFS session builder and reference validator
             cli_features.py          # Session-to-feature-vector builder and count checker
+
+        TODO: Include new folders and scripts (api/core/models/etc)
 
     frontend/                        # React application (powered by Vite)
         public/                      # Static assets (icons, images, etc)
@@ -125,12 +173,13 @@ Just add a script starting with `cli_` to the `tools` folder!
 
 ## 🛠️ Network Data Toolsuite
 
-This project includes a modular, low-overhead CLI toolsuite designed to generate, process, and validate network data formats before they are passed into the LoRA AI model tokenizer.  
+This project includes a modular, low-overhead CLI toolsuite designed to generate, process, and validate network data formats before they are passed into the local models.
 
 ### 💡 Why Streaming Matters
 Traditionally, software loads an entire log file into your computer's RAM all at once. If a log file is 10 Gigabytes, a regular laptop will freeze or crash.  
 
-Our tools are engineered using **streaming generators**. This means they read and write data **line-by-line** like water flowing through a pipe. Because the computer only looks at a single line at any given millisecond, you can process millions of log rows smoothly on low-spec hardware—including basic laptops or a cheap Raspberry Pi—using near-zero memory footprint.  
+Our tools are engineered using **streaming generators**. This means they read and write data **line-by-line** like water flowing through a pipe.  
+Because the computer only looks at a single line at any given millisecond, you can process millions of log rows smoothly on low-spec hardware.  
 
 ---
 
@@ -392,5 +441,6 @@ The last line registers the `anomalous` command without installing the server an
 ## TODO
 - ~~Collect and clean more training data~~
 - ~~Complete development tools and onboarding~~
+- Confirm complete alignment of backend/frontend
 - Create uniform frontend stylesheets 📝
 - Replace index.tsx and App.tsx

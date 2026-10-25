@@ -18,3 +18,4 @@ ENV/
 # Testing cache data
 .pipeline_cache/
 .archive/
+/backend/models

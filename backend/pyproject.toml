@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 # === Project Metadata ===
 [project]
 name = "anomalous"
-version = "0.1.0"
+version = "0.2.0"
 description = "Localized log-parser powered by a custom Low-Rank Adaption network defense agent."
 readme = "README.md"
 requires-python = ">=3.14"
@@ -29,6 +29,9 @@ dependencies = [
     "pydantic>=2.12.0",             # Type-safe data validation (to prevent Python 3.14 v1 compatibility crashes)
     "anyio>=4.0.0",                 # Manages asynchronous thread pools so local model inference won't block the API
 
+    # System Hardware Metrics Tracker
+    "psutil>=6.0.0",
+
     # Persistence Handlers
     "watchdog>=6.0.0",              # Asynchronous OS filesystem listener for managing persistent storage of log files
     "pyyaml>=6.0.2",                # Native serialization for uniform YAML config files (for persistent settings)
@@ -44,9 +47,8 @@ anomalous = "cli:main"
 
 # === Optional Dependencies ===
 [project.optional-dependencies]
-# Local AI models, installed via `pip install -e .[llm]` (needed from Assignment 3).
-# Optional because it compiles from C++ (Visual Studio Build Tools on Windows), and a failed
-# compile would otherwise fail the whole backend install. Approved change request.
+# Local AI models, installed via `pip install -e .[llm]` (needed from Assignment 3)
+# Optional because it compiles from C++ (Visual Studio Build Tools on Windows)
 llm = [
     "llama-cpp-python>=0.3.34",     # Python bindings for llama.cpp (runs quantized GGUF models at native C++ speeds)
 ]
