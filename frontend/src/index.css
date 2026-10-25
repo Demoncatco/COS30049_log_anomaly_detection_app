@@ -1,111 +1,116 @@
-:root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+/**
+ * 🎨 CENTRALIZED DESIGN SYSTEM TOKENS (Tailwind CSS v4)
+ * This directive generates structural and semantic utility variations automatically.
+ */
+@theme {
+  --font-sans: "Geist Variable", sans-serif;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  /* 🛠️ Semantic Token Indirections */
+  --color-surface: var(--bg-surface);
+  --color-surface-card: var(--bg-card);
+  --color-stroke: var(--border-stroke);
+  --color-stroke-hover: var(--border-hover);
+  
+  --color-txt-primary: var(--text-main);
+  --color-txt-muted: var(--text-muted);
 
-  @media (max-width: 1024px) {
-    font-size: 16px;
+  /* 🏷️ Reusable Component Layout Extensions */
+  --color-badge-success-bg: rgba(16, 185, 129, 0.1);
+  --color-badge-warning-bg: rgba(245, 158, 11, 0.1);
+  --color-badge-error-bg: rgba(239, 68, 68, 0.1);
+
+  /* 🔄 Hardware-Accelerated Animation Framework */
+  --animate-fade-in: fade-in 160ms cubic-bezier(0.215, 0.610, 0.355, 1);
+  --animate-popover-slide: popover-slide 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-pulse-subtle: pulse-subtle 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes popover-slide {
+    from { opacity: 0; transform: scale(0.97) translateY(-4px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes pulse-subtle {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.65; }
   }
 }
 
-@media (prefers-color-scheme: dark) {
+/**
+ * 🌗 RUNTIME ACCESSIBILITY THEME LAYERS
+ * Redefines token targets on a single render tree without causing layout repaints.
+ */
+@layer theme {
+  :root, [data-theme="dark"] {
+    --bg-surface: var(--color-zinc-950);
+    --bg-card: rgba(24, 24, 27, 0.3);
+    --border-stroke: var(--color-zinc-900);
+    --border-hover: var(--color-zinc-800);
+    --text-main: var(--color-zinc-100);
+    --text-muted: var(--color-zinc-500);
+
+    /* Dynamic High-Contrast Status Colors */
+    --status-success: var(--color-emerald-400);
+    --status-warning: var(--color-amber-400);
+    --status-error: var(--color-red-400);
+  }
+
+  [data-theme="light"] {
+    --bg-surface: var(--color-zinc-50);
+    --bg-card: rgba(244, 244, 245, 0.6);
+    --border-stroke: var(--color-zinc-200);
+    --border-hover: var(--color-zinc-300);
+    --text-main: var(--color-zinc-900);
+    --text-muted: var(--color-zinc-400);
+
+    /* Darker, accessible variants for light background visibility */
+    --status-success: var(--color-emerald-700);
+    --status-warning: var(--color-amber-700);
+    --status-error: var(--color-red-700);
+  }
+}
+
+/**
+ * 🧱 ELEMENT BASELINE SANITIZATION
+ */
+@layer base {
   :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+    font-family: var(--font-sans);
+    color-scheme: dark light;
   }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
+  
+  body {
+    background-color: var(--color-surface);
+    color: var(--color-txt-primary);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 200ms cubic-bezier(0.4, 0, 0.2, 1), 
+                border-color 200ms cubic-bezier(0.4, 0, 0.2, 1);
   }
 }
 
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
+/**
+ * 🎚️ SCROLLBAR LAYOUT ISOLATION MACROS
+ * Implements smooth track layouts specifically targeted for text streaming panes.
+ */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
 }
-
-body {
-  margin: 0;
+::-webkit-scrollbar-track {
+  background: transparent;
 }
-
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+::-webkit-scrollbar-thumb {
+  background: var(--color-stroke);
+  border-radius: 9999px;
+  transition: background-color 150ms ease;
 }
-
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
-}
-
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-stroke-hover);
 }
