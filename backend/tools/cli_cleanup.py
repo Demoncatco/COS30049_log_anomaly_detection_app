@@ -62,7 +62,7 @@ def discover_and_kill_port_owners(port: int) -> bool:
 @cli.command("free")
 def clear_ports(
     ports_list: list[int] = typer.Argument(
-        [8000, 5173, 3000], 
+        [8000, 5173, 3000, 3001], 
         help="Target index integer ports allocation pool to check and clear out."
     )
 ) -> None:

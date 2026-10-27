@@ -1,33 +1,65 @@
 import { useState, useEffect } from 'react'
-import { 
-  Layers, Layout, Sliders, Tags, Activity, Terminal, Code,
-  Cpu, Clock, Sun, Moon
-} from 'lucide-react'
+import { Layers, Layout, Sliders, Tags, Activity, Terminal, Code, Cpu, Clock, Sun, Moon } from 'lucide-react'
 import { useTheme } from './hooks/useTheme'
 
-// Layout Structural Component Core Imports
+// Layout structural component core imports
 import { AppLayout } from './components/layout/AppLayout'
 import { NavMenu } from './components/layout/NavMenu'
 import { PersistentTabs } from './components/layout/PersistentTabs'
 import { TabPanel } from './components/layout/TabPanel'
 
-// Atomic UI Component Feature Imports
-import { 
-  SearchBar, DropdownMenu, Dropzone, Modal, Button, Badge, ProgressBar,
-  TaskQueue, TaskRow, ClickableCard, AlertCard, MetricCard, DetailTable, CodeBlock
-} from './components/ui'
+// Atomic UI component feature imports
+import { SearchBar, DropdownMenu, Dropzone, Modal, Button, Badge, ProgressBar, TaskQueue, TaskRow, ClickableCard, AlertCard, MetricCard, DetailTable, CodeBlock } from './components/ui'
+
+// Define a type for clean hardware state tracking
+interface HardwareState {
+  connected: boolean;
+  variant: 'neutral' | 'success' | 'error';
+  text: string;
+}
 
 export default function ComponentsShowcase() {
   const { theme, toggleTheme } = useTheme()
   const [activeTab, setActiveTab] = useState('overview')
-  
-  // Interactive Component State Trackers
+
+  // Interactive component state trackers
   const [searchVal, setSearchVal] = useState('')
   const [modelVal, setModelVal] = useState('llama3')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [progressVal, setProgressVal] = useState(45)
 
+  // Hardware status state mapped to badge properties
+  const [hwStatus, setHwStatus] = useState<HardwareState>({
+    connected: false,
+    variant: 'neutral',
+    text: "Connecting..."
+  })
+
+  // Live backend health-check hook
+  useEffect(() => {
+    fetch('/api/hardware/specs')
+      .then((res) => {
+        if (!res.ok) throw new Error(`${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        setHwStatus({
+          connected: true,
+          variant: 'success',
+          text: `Online • ${data.ram_gb}GB RAM • ${data.cores} Cores`
+        });
+      })
+      .catch((err) => {
+        setHwStatus({
+          connected: false,
+          variant: 'error',
+          text: `Offline (${err.message})`
+        });
+      });
+  }, []);
+
+  // Progress bar interval
   useEffect(() => {
     const interval = setInterval(() => {
       setProgressVal((prev) => (prev >= 100 ? 0 : prev + 5))
@@ -49,7 +81,13 @@ export default function ComponentsShowcase() {
         <div className="flex items-center gap-3 w-full select-none">
           <Terminal className="h-4 w-4 text-emerald-400" />
           <span className="font-semibold tracking-tight text-xs uppercase text-txt-primary">Reusable Component Showcase</span>
-          
+
+          <div className="ml-4">
+            <Badge variant={hwStatus.variant} isAlert={hwStatus.connected}>
+              {hwStatus.text}
+            </Badge>
+          </div>
+
           <div className="ml-auto flex items-center gap-3">
             <Button variant="secondary" onClick={toggleTheme} className="border-stroke">
               {theme === 'dark' ? <Sun className="h-3.5 w-3.5 text-amber-400 shrink-0" /> : <Moon className="h-3.5 w-3.5 text-indigo-500 shrink-0" />}
@@ -62,7 +100,7 @@ export default function ComponentsShowcase() {
             </span>
           </div>
         </div>
-      }
+      } 
     >
       <div className="flex-1 flex flex-col h-full overflow-hidden w-full bg-surface text-txt-primary">
         <NavMenu tabs={menuTabs} activeTabId={activeTab} onChange={setActiveTab} />

@@ -126,32 +126,30 @@ def start_dual_stack(
     active_processes = []
 
     async def _orchestrate_launch():
-        async with anyio.create_task_group() as tg:
+        # 1. Spool up the frontend server process in the background
+        frontend_path = PROJECT_ROOT / "frontend"
+        if frontend_path.exists():
+            if not (frontend_path / "node_modules").exists():
+                console.print("[bold yellow]🔧 node_modules missing. Running package initialization...[/bold yellow]")
+                subprocess.run("npm install", shell=True, cwd=str(frontend_path), check=True)
             
-            # START FRONTEND DAEMON
-            frontend_path = PROJECT_ROOT / "frontend"
-            if frontend_path.exists():
-                if not (frontend_path / "node_modules").exists():
-                    console.print("[bold yellow]🔧 node_modules missing. Running rapid package initialization...[/bold yellow]")
-                    subprocess.run("npm install", shell=True, cwd=str(frontend_path), check=True)
+            console.print("[bold yellow]🧠 Starting frontend UI engine context...[/bold yellow]")
+            # Use background Popen so it releases the terminal handle instantly
+            p_front = subprocess.Popen("npm run dev", shell=True, cwd=str(frontend_path))
+            active_processes.append(p_front)
 
-                def _run_vite():
-                    p = subprocess.Popen("npm run dev", shell=True, cwd=str(frontend_path))
-                    active_processes.append(p)
-                await anyio.to_thread.run_sync(_run_vite)
+        console.print("[bold green]🧠 Launching Anomalous application infrastructure![/bold green]\n")
 
-            # START BACKEND SERVER
-            def _boot_backend_subprocess():
-                if uvicorn_bin.exists():
-                    cmd = f'"{uvicorn_bin}" main:app --host {host} --port {port} --reload --reload-exclude tools'
-                    p = subprocess.Popen(cmd, shell=True, cwd=str(BACKEND_ROOT))
-                    active_processes.append(p)
-                    p.wait()
-                else:
-                    uvicorn.run("main:app", host=host, port=port, log_level="info", reload=True, loop="anyio")
-
-            console.print("[bold green]🧠 Launching localized dual-model async processing core...[/bold green]")
-            await anyio.to_thread.run_sync(_boot_backend_subprocess)
+        # 2. Start the backend loop natively on the primary thread context
+        if uvicorn_bin.exists():
+            cmd = f'"{uvicorn_bin}" main:app --host {host} --port {port} --reload --reload-exclude tools'
+            p_back = subprocess.Popen(cmd, shell=True, cwd=str(BACKEND_ROOT))
+            active_processes.append(p_back)
+            p_back.wait() # Securely hold the primary main loop open here
+        else:
+            # Fallback inline instantiation using the anyio loop parameter hook
+            uvicorn.run("main:app", host=host, port=port, log_level="info", reload=True, loop="anyio")
+            
 
     try:
         anyio.run(_orchestrate_launch)
