@@ -5,9 +5,18 @@
 
 ---
 
-## 1. Recommended Installation
+## 1. Install Frontend and Backend Dependencies
 **For the full power of Anomalous, install *all* optional dependencies:**
 ```powershell
+# Navigate to the frontend folder:
+cd frontend
+
+# Install the frontend dependencies:
+npm install
+
+# Return to the root folder:
+cd ..
+
 # Navigate to the backend folder:
 cd backend
 
@@ -21,7 +30,7 @@ py -3.14 -m venv .venv
 pip install -e .[llm,dev]
 ```
 
-## 2. Download Router and Investigator
+## 2. Download Router and Investigator Models
 
 1. `MiniCPM5-1B-Agentic-Tooluse-v3.Q4_K_M.gguf` (small tool-capable routing model)
   - Fast routing agent that uses tools to assemble a prompt for specialist agents
@@ -34,7 +43,7 @@ pip install -e .[llm,dev]
 Download the GGUFs and drop them into the `backend/models` folder!  
 *Once implemented, the parsing model will report on machine learning outputs.*  
 
-## 3. Launching Anomalous
+## 3. Launch the Anomalous Infrastructure
 **Simply run the commands below (from the `backend` folder):**
 ```powershell
 # Verify server persistence

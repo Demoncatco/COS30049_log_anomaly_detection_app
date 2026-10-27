@@ -105,6 +105,8 @@ class ReasoningEngine:
         Uses the 1B routing agent to orchestrate local disk tools before 
         handing off to the deep investigator parser to stream the response.
         """
+        logger.info("📡 [REASONING ENGINE] generate_stream called with query: '%s'", user_message)
+
         # Immediately notify the frontend client that the orchestration routing loop has initialized
         yield "ROUTER", " "
         
@@ -118,25 +120,31 @@ class ReasoningEngine:
 
         # Format recent log parsing interaction turns cleanly for the routing agent
         recent_history = history[-6:] if history else []
-        history_summary_bullets = []
+        logger.info("📦 [REASONING ENGINE] Appending %d past interaction lines into context history pool.", len(recent_history))
         
+        history_summary_bullets = []
         for msg in recent_history:
             prefix = "USER QUESTION" if msg["role"] == "user" else "YOUR RESPONSE"
             clean_content = msg["content"].replace("`", "").replace("**", "").strip()
-            # Strict length threshold guard keeps small 1B context limits from drowning in text walls
             if len(clean_content) > 150:
                 clean_content = clean_content[:150] + "... [truncated content chunk]"
             history_summary_bullets.append(f"- {prefix}: {clean_content}")
 
         history_memo_block = "\n".join(history_summary_bullets) if history_summary_bullets else "- None (This is the start of the conversation)."
 
+        # ---------------------------------------------------------------------
+        # TASK LAYER 1: THE SYNCHRONOUS ROUTING WORKER (Runs inside background thread)
+        # ---------------------------------------------------------------------
         def sync_pipeline_worker() -> None:
             """
             Isolated synchronous context manager loop executed inside an OS thread.
             Safely manages multi-turn tool calling routines without blocking the main web server.
             """
+            logger.info("🧵 [THREAD WORKER] sync_pipeline_worker thread spin-up sequence completed.")
             try:
                 for turn in range(4):
+                    logger.info("🔄 [THREAD WORKER] Initiating turn [%d/4] loops inside inference thread pool...", turn + 1)
+                    
                     # PHASE A: WORKING STATE INJECTION ENGINE WITH FEEDBACK
                     if loaded_files_manifest:
                         state_bullets = "\n".join(f"- MEMORY POOL: Already loaded raw text for log file '{f}'" for f in loaded_files_manifest)
@@ -163,21 +171,15 @@ class ReasoningEngine:
                     ]
 
                     # PHASE B: SAFE THREAD-ISOLATED INFERENCE GATEWAY
-                    # Because self.ctx.router could theoretically evaluate as None if unmounted,
-                    # declare an explicit assertion safeguard, so Pylance type checking validates
-                    # this condition instantly, clearing out down-stream attribute lookup errors.
                     assert self.ctx.router is not None, "Router engine weight layers are currently unmounted."
 
-                    # Execute blocking grammar-constrained inference safely in an AnyIO threadpool worker
                     def _run_router_worker_inference() -> Any:
                         """Invokes llama-cpp natively inside a standard synchronous context environment."""
-                        # Bind a local pointer to the engine instance inside the closure scope
-                        # Guarantees to Pylance that the value cannot change to None mid-execution
                         router_engine = self.ctx.router
                         assert router_engine is not None, "Router engine weight layers are currently unmounted."
                         
                         return router_engine.create_chat_completion(
-                            messages=router_messages,  # type: ignore (silences list invariance constraints)
+                            messages=router_messages,  # type: ignore
                             temperature=0.0,  
                             max_tokens=192,
                             response_format={
@@ -186,10 +188,10 @@ class ReasoningEngine:
                             }
                         )
 
-                    # Offload blocking synchronous task execution into an external OS native worker thread via AnyIO
-                    loop_response = anyio.from_thread.run(anyio.to_thread.run_sync, _run_router_worker_inference)
+                    logger.info("🧠 [THREAD WORKER] Executing native llama-cpp grammar completion call now...")
+                    loop_response = _run_router_worker_inference()
+                    logger.info("📡 [THREAD WORKER] Completion matrix successfully received back from model weights.")
                     
-                    # Strict validation cascades narrow down types to satisfy static verification blocks
                     if not isinstance(loop_response, dict):
                         break
 
@@ -197,17 +199,14 @@ class ReasoningEngine:
                     if not isinstance(choices, list) or len(choices) == 0:
                         break
                         
-                    # Guard against non-dict or missing items in the choices list
                     first_choice = choices[0]
                     if not isinstance(first_choice, dict):
                         break
                         
-                    # Extract and explicitly verify that the message container is a dictionary
                     choice_msg = first_choice.get("message")
                     if not isinstance(choice_msg, dict):
                         break
                         
-                    # Safely convert to a string layout format to wipe out any potential None risks
                     raw_json_output = str(choice_msg.get("content") or "").strip()
                     logger.info(f"⚡ Turn [{turn + 1}] Reflective Router Output: '{raw_json_output}'")
 
@@ -219,8 +218,8 @@ class ReasoningEngine:
                     except json.JSONDecodeError:
                         pass
 
-                    # Exit execution cascade if agent returns 'none' or malformed signatures
                     if not tool_call:
+                        logger.info("🛑 [THREAD WORKER] Agent selected tool 'none'. Breaking tool loop.")
                         break
 
                     tool_name = str(tool_call.get("tool") or "none")
@@ -246,41 +245,33 @@ class ReasoningEngine:
 
                     state_action_token = f"{tool_name}:{healed_cache_key}"
 
-                    # PHASE D: CANONICAL SAFETY BRAKE
-                    # Prevents looping hallucinations where an agent calls the exact same tool endlessly
                     if state_action_token in canonical_action_history:
                         logger.info(f"🛡️ Safety Brake: Intercepted repetitive loop on canonical key '{state_action_token}'. Breaking instantly.")
                         break
                     canonical_action_history.add(state_action_token)
 
                     # PHASE E: UI STATUS CHANNEL EMISSIONS
-                    # Wrap the coroutine execution into a clean, explicit async lambda function block
-                    # This guarantees Pylance matches the Coroutine[Any, Any, T] signature constraint
                     if tool_name == "scan_vault_directory":
-                        anyio.from_thread.run(lambda: send_stream.send(("ROUTER", "📂 **Scanning local repo indices...**\n\n")))
+                        anyio.from_thread.run(send_stream.send, ("ROUTER", "📂 **Scanning local repo indices...**\n\n"))
                     elif tool_name == "read_vault_file":
-                        anyio.from_thread.run(lambda: send_stream.send(("ROUTER", f"📖 **Streaming file chunks safely into memory...**\n- Target: `{healed_cache_key}`\n\n")))
+                        anyio.from_thread.run(send_stream.send, ("ROUTER", f"📖 **Streaming file chunks safely into memory...**\n- Target: `{healed_cache_key}`\n\n"))
                     elif tool_name == "write_vault_file":
-                        anyio.from_thread.run(lambda: send_stream.send(("ROUTER", f"📝 **Persisting log data to secure vault storage...**\n- File: `{healed_cache_key}`\n\n")))
+                        anyio.from_thread.run(send_stream.send, ("ROUTER", f"📝 **Persisting log data to secure vault storage...**\n- File: `{healed_cache_key}`\n\n"))
                     elif tool_name == "patch_vault_metadata":
-                        anyio.from_thread.run(lambda: send_stream.send(("ROUTER", f"🎯 **Mutating isolated state tracking parameters...**\n- Sidecar: `{healed_cache_key}.yaml`\n\n")))
+                        anyio.from_thread.run(send_stream.send, ("ROUTER", f"🎯 **Mutating isolated state tracking parameters...**\n- Sidecar: `{healed_cache_key}.yaml`\n\n"))
                     
-                    # Force target tool task evaluation directly inside the master event loop thread context
                     async def _execute_async_action() -> str:
                         return await self.actions.execute(tool_call)  # type: ignore
 
                     tool_result = anyio.from_thread.run(_execute_async_action)
                     stringified_result = str(tool_result)
                     
-                    # Prevent unbounded log text overflow inside the routing model reasoning window context
                     if len(stringified_result) > 50000:
                         stringified_result = stringified_result[:50000] + "\n... [TRUNCATED DUE TO EXTREME LOG VOLUME]"
 
                     collected_context.append(f"LOG RESOURCE BLOCK [{tool_name} on {healed_cache_key}]:\n{stringified_result}")
 
                     # PHASE F: WORKING MEMORY POOL STATE INGESTION
-                    # Cache file pathways and transactions records into our working memory metrics
-                    # This tells the 1B router what files have already been read on subsequent turns
                     if tool_name == "read_vault_file":
                         loaded_files_manifest.add(healed_cache_key)
                         completed_actions_log.append(f"Remapped and successfully analysed log from path: '{healed_cache_key}'")
@@ -291,19 +282,32 @@ class ReasoningEngine:
                         completed_actions_log.append(f"Committed persistent log transaction payload metrics on file '{healed_cache_key}'")
                     elif tool_name == "patch_vault_metadata":
                         completed_actions_log.append(f"Mutated sidecar metric tracker metric on item '{healed_cache_key}'")
-                    
-                    # TODO: Implement the cli_pipeline.py dedicated log parsing model <3
-                    #       Will also need to implement it into actions.py and vault.py
-                    #
-                    # elif tool_name == "run_log_pipeline":
-                    #     completed_actions_log.append(f"Ran the dedicated log parsing pipeline on file '{healed_cache_key}'")
 
+            except Exception as pipeline_err:
+                logger.error(f"[🔥 Core Pipeline Crash] Exception raised during agent loops: {pipeline_err}")
+                try:
+                    anyio.from_thread.run(
+                        send_stream.send, 
+                        ("ERROR", f"An intermediate engine error halted workflow execution: {pipeline_err}")
+                    )
+                except Exception:
+                    pass
+            finally:
+                logger.info("🧵 [THREAD WORKER] Background routing agent tasks completed cleanly.")
+
+        # ---------------------------------------------------------------------
+        # TASK LAYER 2: INTERFERENCE COORDINATOR (Fully Balanced Architecture)
+        # ---------------------------------------------------------------------
+        async def run_pipeline_orchestration():
+            try:
+                # 1. Run the background router task thread to populate collected_context
+                await anyio.to_thread.run_sync(sync_pipeline_worker)
+                
+                # =====================================================================
                 # PHASE G: INVESTIGATOR RESPONSE SYNTHESIS
-                # Passing an un-invoked async lambda to satisfy the Coroutine function
-                anyio.from_thread.run(lambda: send_stream.send(("PARSER", "⚡ **Synthesizing multi-signal investigation results...**\n\n")))
+                # =====================================================================
+                await send_stream.send(("PARSER", "⚡ **Synthesizing multi-signal investigation results...**\n\n"))
 
-                # Reconstruct clean multi-turn message history stack for the deep parser
-                # We'll need to refine this through testing for a reliable output format
                 synthesis_messages: List[Dict[str, Any]] = []
                 synthesis_messages.append({
                     "role": "system",
@@ -320,46 +324,78 @@ class ReasoningEngine:
                     
                 synthesis_messages.append({"role": "user", "content": user_message.strip()})
 
-                # Provide an explicit assertion safeguard so Pylance knows the parser engine is loaded
+                # =====================================================================
+                # 📻 PROMPT TELEMETRY MONITOR INJECTION
+                # =====================================================================
+                # Render the raw engineered prompt out onto the user interface canvas
+                # This breaks open the black box to show exactly what context keys are populated
+                telemetry_header = "🔬 **TELEMETRY DIAGNOSTIC:** Captured Compiled Parser Prompt Context Buffer:\n"
+                stringified_prompt_stack = json.dumps(synthesis_messages, indent=2)
+                
+                # Push a specialized visual markdown block to display the layout contents clearly
+                await send_stream.send((
+                    "PARSER", 
+                    f"{telemetry_header}```json\n{stringified_prompt_stack}\n```\n\n⏳ *Initializing core GGUF inference pipelines text generation tokens stream now...*\n\n"
+                ))
+                # =====================================================================
+
                 assert self.ctx.parser is not None, "Parser engine weight layers are currently unmounted."
 
-                # Declare the stream consumer cleanly as an asynchronous coroutine function target
-                async def _async_parser_stream_consumer_worker() -> None:
-                    """Asynchronous worker executing directly within the event loop's context space."""
-                    try:
-                        # Calling an AsyncGenerator function returns the generator object synchronously
-                        token_generator = self.ctx.run_parser_stream(synthesis_messages, temperature, max_tokens, top_p)
+                # Consume the parser's stream chunk-by-chunk over the live network channel
+                token_generator = self.ctx.run_parser_stream(synthesis_messages, temperature, max_tokens, top_p)
+                async for chunk in token_generator:
+                    if chunk is None:
+                        continue
                         
-                        # Step through token dict chunks sequentially via a clean async loop
-                        async for chunk in token_generator:
-                            if not isinstance(chunk, dict):
-                                continue
-                            choices_list = chunk.get("choices")
-                            if isinstance(choices_list, list) and len(choices_list) > 0:
-                                first_choice_chunk = choices_list[0]
-                                if isinstance(first_choice_chunk, dict):
-                                    delta_text = first_choice_chunk.get("text", "")
-                                    await send_stream.send(("PARSER", str(delta_text)))
+                    # Case A: Handle raw string token layers
+                    if isinstance(chunk, str):
+                        if chunk:
+                            await send_stream.send(("PARSER", chunk))
+                        continue
+                        
+                    # Case B: Handle complex dict response shapes
+                    if isinstance(chunk, dict):
+                        choices_list = chunk.get("choices")
+                        if isinstance(choices_list, list) and len(choices_list) > 0:
+                            first_choice = choices_list[0]
+                            if isinstance(first_choice, dict):
+                                delta_obj = first_choice.get("delta")
+                                delta_text = ""
+                                if isinstance(delta_obj, dict):
+                                    delta_text = delta_obj.get("content", "")
+                                else:
+                                    delta_text = first_choice.get("text", "")
                                     
-                    except Exception as streaming_err:
-                        logger.error(f"Token streaming task group failure inside pipeline: {streaming_err}")
+                                if delta_text:
+                                    await send_stream.send(("PARSER", str(delta_text)))
 
-                # Invoke the coroutine worker using native anyio.from_thread.run
-                # It returns an Awaitable Coroutine which matches the signature overload
-                anyio.from_thread.run(_async_parser_stream_consumer_worker)
-
-            except Exception as pipeline_err:
-                logger.error(f"[🔥 Core Pipeline Crash] Exception raised during agent loops: {pipeline_err}")
+            except Exception as streaming_err:
+                logger.error(f"❌ Token streaming task group failure inside pipeline: {streaming_err}")
                 try:
-                    if send_stream:
-                        anyio.from_thread.run(
-                            lambda: send_stream.send(("ERROR", f"An intermediate engine error halted workflow execution: {pipeline_err}"))
-                        )
-                except Exception as stream_fault:
-                    logger.debug(f"Failed to route exception token over closed stream channel: {stream_fault}")
-            finally:
-                try:
-                    # close() is synchronous on AnyIO stream objects, so execute it via run_sync to align with Pylance
-                    anyio.from_thread.run_sync(send_stream.close)
+                    await send_stream.send(("ERROR", f"Streaming disrupted: {streaming_err}"))
                 except Exception:
                     pass
+            finally:
+                # Deterministically release stream and network socket descriptors
+                await send_stream.aclose()
+                logger.info("📡 [REASONING ENGINE] Token stream pipeline finalized and securely closed.")
+
+        # =====================================================================
+        # 🚀 CONCURRENT GENERATOR WORKER CONSUMER (PROPER ALIGNMENT)
+        # =====================================================================
+        # To handle cross-thread message sends from memory object streams safely,
+        # the task reading the tokens must run in parallel with the producer orchestration task.
+        async def stream_reader_consumer_task():
+            async with receive_stream:
+                async for model_source, token_text in receive_stream:
+                    yield model_source, token_text
+
+        # Execute both workers concurrently through a clean, unified event loop structure
+        async with anyio.create_task_group() as tg:
+            # Spawn the master orchestration routine as a background process task block
+            tg.start_soon(run_pipeline_orchestration)
+
+            # Drain the memory stream concurrently on the main thread to unblock the threadpool workers
+            async with receive_stream:
+                async for model_source, token_text in receive_stream:
+                    yield model_source, token_text

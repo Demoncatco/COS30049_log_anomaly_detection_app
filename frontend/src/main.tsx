@@ -2,7 +2,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ThemeProvider } from './hooks/useTheme.tsx'
+
+// You can replace <App /> with <ComponentsShowcase />
 import ComponentsShowcase from './Components.tsx'
+import App from './App.tsx'
 import './index.css'
 
 const queryClient = new QueryClient()
@@ -11,7 +14,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <ComponentsShowcase />
+        <App />
       </ThemeProvider>
     </QueryClientProvider>
   </StrictMode>,
