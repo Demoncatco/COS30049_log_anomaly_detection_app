@@ -1,13 +1,14 @@
 import { useEffect, useState, useRef } from 'react'
+import ReactMarkdown from 'react-markdown';
 import { Terminal, Send, Cpu, Sliders, Bot, Sparkles, Layers, Activity, Code } from 'lucide-react'
 
-// Layout Structural Component Core Imports
+// Layout component imports
 import { AppLayout } from './components/layout/AppLayout'
 import { TabPanel } from './components/layout/TabPanel'
 import { NavMenu } from './components/layout/NavMenu'
 import { PersistentTabs } from './components/layout/PersistentTabs'
 
-// Atomic UI Component Feature Imports
+// Atomic UI component imports
 import { Badge, Button, TaskQueue, TaskRow, MetricCard, AlertCard, CodeBlock } from './components/ui'
 import { useChatStream } from './hooks/useChatStream'
 import './App.css'
@@ -33,7 +34,7 @@ export default function App() {
   // Centralize state management hooks from the custom streaming module
   const { chatHistory: messages, isLoading: isSending, sendMessage, clearHistory } = useChatStream()
 
-  // Track the current model execution track directly from the newest historical message stream
+  // Track the current model execution directly from the newest historical message stream
   const activeSource = messages[messages.length - 1]?.role === 'assistant' 
     ? messages[messages.length - 1]?.modelSource?.toLowerCase() 
     : null;
@@ -46,7 +47,7 @@ export default function App() {
     ramGb: 0
   })
 
-  // Live Backend Health-Check Hook
+  // Live backend health-check hook
   useEffect(() => {
     fetch('/api/hardware/specs')
       .then((res) => {
@@ -154,7 +155,7 @@ context = LocalModelContext(llm_settings)
       {/* Main Fluid Feature Workspace Area */}
       <div className="flex-1 flex flex-col h-full overflow-hidden w-full bg-zinc-950 text-zinc-100">
         
-        {/* Extracted NavMenu out of Sidebar context onto its proper global horizontal lane layout */}
+        {/* Extract NavMenu out of Sidebar context onto its proper global horizontal lane layout */}
         <NavMenu tabs={menuTabs} activeTabId={activeTab} onChange={setActiveTab} />
           <PersistentTabs
             activeTabId={activeTab}
@@ -163,7 +164,7 @@ context = LocalModelContext(llm_settings)
                 id: 'playground',
                 content: (
                   <TabPanel className="flex flex-col h-full justify-between p-0">
-                    {/* Messages Feed View Workspace */}
+                    {/* Messages Feed Workspace */}
                     <div className="flex-1 overflow-y-auto p-6 space-y-4 max-w-3xl w-full mx-auto flex flex-col">
                       {messages.length === 0 ? (
                         <div className="flex-1 flex flex-col justify-center items-center text-center space-y-2">
@@ -189,28 +190,56 @@ context = LocalModelContext(llm_settings)
                                     : 'bg-zinc-900/10 border-transparent text-zinc-300 w-full'
                                 }`}
                               >
-                                {msg.role === 'assistant' && derivedSource && (
-                                  <div className="flex items-center gap-1.5 mb-2 font-mono text-[10px] uppercase tracking-wider text-zinc-500 select-none">
-                                    {derivedSource === 'router' ? (
-                                      <>
-                                        <Sparkles className="h-3 w-3 text-amber-500 animate-pulse" />
-                                        <span>Routing Agent (MiniCPM)</span>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Code className="h-3 w-3 text-emerald-400" />
-                                        <span>Parser Engine (Qwen Coder)</span>
-                                      </>
-                                    )}
-                                  </div>
-                                )}
-                                
                                 {msg.role === 'error' ? (
                                   <AlertCard variant="error" technicalLog="Generation interrupted safely.">
                                     {msg.content}
                                   </AlertCard>
-                                ) : (
+                                ) : msg.role === 'user' ? (
+                                  // User text stays formatted as clean raw strings
                                   <p className="whitespace-pre-wrap leading-relaxed">{msg.content}</p>
+                                ) : (
+                                  // Assistant streams parse cleanly through the markdown engine
+                                  <div className="prose prose-sm dark:prose-invert max-w-none font-sans leading-relaxed text-zinc-300">
+                                    <ReactMarkdown
+                                      components={{
+                                        // Formats telemetry logs and extracted text inside stylized monospaced containers
+                                        pre({ children }) {
+                                          return (
+                                            <pre className="bg-zinc-950/80 border border-zinc-800 p-4 rounded-lg overflow-x-auto font-mono text-xs text-zinc-400 my-3 shadow-inner select-text">
+                                              {children}
+                                            </pre>
+                                          );
+                                        },
+                                        // Hardened for react-markdown v9+ (removes the deprecated "inline" property)
+                                        code({ className, children, ...props }) {
+                                          // Fenced code blocks always carry a language class descriptor (like language-json)
+                                          const isBlockCode = !!className;
+
+                                          return isBlockCode ? (
+                                            <code className="font-mono text-xs block text-zinc-300" {...props}>
+                                              {children}
+                                            </code>
+                                          ) : (
+                                            <code className="bg-zinc-800/60 px-1.5 py-0.5 rounded text-xs font-mono text-zinc-200" {...props}>
+                                              {children}
+                                            </code>
+                                          );
+                                        },
+                                        // Cleans up the padding rules for structural list objects
+                                        ul({ children }) {
+                                          return <ul className="list-disc pl-5 my-2 space-y-1 text-zinc-400">{children}</ul>;
+                                        },
+                                        ol({ children }) {
+                                          return <ol className="list-decimal pl-5 my-2 space-y-1 text-zinc-400">{children}</ol>;
+                                        },
+                                        p({ children }) {
+                                          return <p className="mb-2 last:mb-0">{children}</p>;
+                                        }
+                                      }}
+                                    >
+                                      {msg.content}
+                                    </ReactMarkdown>
+                                  </div>
                                 )}
                               </div>
                             )
@@ -227,7 +256,7 @@ context = LocalModelContext(llm_settings)
                       )}
                     </div>
 
-                    {/* Input Interaction Frame Dock */}
+                    {/* Input Interaction Dock */}
                     <div className="p-6 bg-gradient-to-t from-zinc-950 via-zinc-950 to-transparent shrink-0">
                       <div className="max-w-3xl mx-auto border border-zinc-800 focus-within:border-zinc-700 bg-zinc-900/50 rounded-xl transition duration-150 shadow-2xl backdrop-blur-xl">
                         <form 
@@ -274,10 +303,10 @@ context = LocalModelContext(llm_settings)
               {
                 id: 'metrics',
                 content: (
-                  /* Composition Playbook Implementation: Always start with TabPanel */
+                  /* Composition playbook implementation: Always start with TabPanel */
                   <TabPanel className="space-y-6 max-w-4xl mx-auto p-6">
                     
-                    {/* Summary Tracking Header Title Section */}
+                    {/* Summary Header Title Section */}
                     <div className="border-b border-zinc-900 pb-4">
                       <h2 className="text-base font-bold text-zinc-100">Hardware Metrology Specifications</h2>
                       <p className="text-zinc-500 text-xs mt-1">Boundaries for the asynchronous dual-model low-RAM orchestration layer.</p>
@@ -299,7 +328,7 @@ context = LocalModelContext(llm_settings)
                       <div className="w-full space-y-4">
                         <div className="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-1">Telemetry Metrics</div>
                         
-                        {/* Integrating MetricCard primitives with high typographical emphasis weights */}
+                        {/* Integrating MetricCard primitives with typographical emphasis weights */}
                         <MetricCard 
                           label="Physical Host Cores" 
                           value={hwStatus.cores || '--'} 

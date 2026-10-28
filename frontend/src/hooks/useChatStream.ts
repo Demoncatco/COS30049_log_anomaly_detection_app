@@ -1,13 +1,14 @@
 // src/hooks/useChatStream.ts
 //
-// Custom React state hook managing safe HTTP POST streaming connection tracks.
-// Splices and distributes token metadata sources into distinct sequential UI bubbles.
+// Custom React state hook for managing safe HTTP POST streaming connections.
+// Splices and distributes token metadata sources into distinct UI bubbles.
 // Dynamically forwards persisted user sampling constraints downstream.
 
 import { useState, useRef, useEffect } from 'react';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 
-const STREAM_API_URL = '/api/chat/stream'; // Simplified to utilize clean Vite proxy safely
+// Utilize a clean Vite proxy safely
+const STREAM_API_URL = '/api/chat/stream';
 
 export interface ChatMessage {
   id: string;
@@ -82,7 +83,7 @@ export function useChatStream() {
     const activeMaxTokens = parseInt(localStorage.getItem('sf_max_tokens') || '512');
     const activeTopP = parseFloat(localStorage.getItem('sf_topp') || '0.9');
 
-    // Filter out uninitialized or empty token rows from history before passing to Pydantic
+    // Filter out uninitialized or empty token rows from history (before Pydantic)
     const sanitizedHistory = chatHistory.length > 0 
       ? chatHistory
           .filter(msg => msg.content && msg.content.trim() !== '')
@@ -117,37 +118,45 @@ export function useChatStream() {
             throw new Error('Local inference engine collapsed during generation loop.');
           }
 
-          const decodedPayload = decodeURIComponent(ev.data);
-          const separatorIndex = decodedPayload.indexOf(':');
+          // Split the raw string by the first colon to isolate the unencoded model source header
+          const separatorIndex = ev.data.indexOf(':');
           if (separatorIndex === -1) return;
 
-          const modelSource = decodedPayload.substring(0, separatorIndex);
-          const textChunk = decodedPayload.substring(separatorIndex + 1);
+          const modelSource = ev.data.substring(0, separatorIndex);
+          const rawTextChunk = ev.data.substring(separatorIndex + 1);
+
+          // Safely decode ONLY the textual delta chunk to prevent nested JSON corruption
+          let textChunk = '';
+          try {
+            textChunk = decodeURIComponent(rawTextChunk);
+          } catch (e) {
+            textChunk = rawTextChunk; // Fallback text layout string on parsing error
+          }
 
           if (!renderReceived) {
             if (textChunk.trim() === '') return;
             renderReceived = true;
           }
 
+          if (textChunk.includes('Synthesizing analysis response text')) {
+            return;
+          }
+
+          // Process the transitional engine swap context without dropping tokens
           if (modelSource !== activeSourceState) {
             activeSourceState = modelSource;
-            const isSynthLog = textChunk.includes('Synthesizing analysis response text');
-            const initialContent = isSynthLog ? '' : textChunk;
-
+            
             const freshBlockId = createId();
             currentAssistantId = freshBlockId; 
 
             setChatHistory((prev) => [
               ...prev,
-              { id: freshBlockId, role: 'assistant', content: initialContent, modelSource: modelSource }
+              { id: freshBlockId, role: 'assistant', content: textChunk, modelSource: modelSource }
             ]);
             return;
           }
 
-          if (textChunk.includes('Synthesizing analysis response text')) {
-            return;
-          }
-
+          // Append additional text chunks smoothly into the active container block
           setChatHistory((currentHistory) =>
             currentHistory.map((msg) => {
               if (msg.id === currentAssistantId) {

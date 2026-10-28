@@ -1,6 +1,6 @@
 # main.py
 #
-# Global API Gateway routing execution contexts for the local log-parser backend.
+# Global API Gateway routing execution contexts for the local log parsing backend.
 # Orchestrates non-blocking multi-threaded AI streaming and safe background listeners.
 
 import logging
@@ -28,7 +28,7 @@ from api.events import start_vault_watcher, stop_vault_watcher
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("API")
 
-# Ensure telemetry logs bubble cleanly up into the main terminal output window
+# Ensure all telemetry logs appear in the main terminal window
 logging.getLogger("RouterModelReasoning").propagate = True
 logging.getLogger("ParserModelReasoning").propagate = True
 logging.getLogger("LogDataOperator").propagate = True
@@ -55,14 +55,14 @@ MODEL_GPU_LAYERS = int(os.getenv("MODEL_GPU_LAYERS", "0"))
 MAX_INPUT_CHARS = int(os.getenv("MAX_INPUT_CHARS", "8000"))
 
 # ============================================================================
-# Unified API Interface Schema Envelopes (Pydantic v2)
+# Unified API Schema (Pydantic v2)
 # ============================================================================
 from urllib.parse import quote  # Ensures token character streams encode securely
 
 class ChatMessage(BaseModel):
     """Pydantic v2 payload model tracking structured client conversation rows."""
-    role: str       # Restricts values down to "user", "assistant", or "error"
-    content: str    # Raw string content containing conversational details
+    role: str       # Restricts values to "user", "assistant", or "error"
+    content: str    # Raw string content containing conversation details
 
 class ChatResponse(BaseModel):
     """Provides type-safe string response containers back to the client interface."""
@@ -108,75 +108,73 @@ async def lifespan(app: FastAPI):
     app.state.engine = None
     app.state.lifespan_tg = None
 
-    try:
-        # 2. Map raw environment tracking records cleanly into a structured LLMConfig context model
-        llm_settings = LLMConfig(
-            router_model_path=ROUTER_MODEL_PATH,
-            parser_model_path=PARSER_MODEL_PATH,
-            n_ctx=MODEL_CONTEXT,
-            n_threads=MODEL_THREADS,
-            n_threads_batch=MODEL_THREADS_BATCH,
-            n_batch=MODEL_BATCH,
-            n_ubatch=MODEL_UBATCH,
-            n_gpu_layers=MODEL_GPU_LAYERS
-        )
+    # Open a single task group that encompasses the entire lifecycle of the app
+    async with anyio.create_task_group() as tg:
+        try:
+            # 2. Map raw environment tracking records cleanly into a structured LLMConfig context model
+            llm_settings = LLMConfig(
+                router_model_path=ROUTER_MODEL_PATH,
+                parser_model_path=PARSER_MODEL_PATH,
+                n_ctx=MODEL_CONTEXT,
+                n_threads=MODEL_THREADS,
+                n_threads_batch=MODEL_THREADS_BATCH,
+                n_batch=MODEL_BATCH,
+                n_ubatch=MODEL_UBATCH,
+                n_gpu_layers=MODEL_GPU_LAYERS
+            )
 
-        # 3. Boot up the local model manager (executes synchronous allocations securely)
-        app.state.context = LocalModelContext(llm_settings)
-        app.state.engine = ReasoningEngine(app.state.context)
+            # 3. Boot up the local model manager
+            app.state.context = LocalModelContext(llm_settings)
+            app.state.engine = ReasoningEngine(app.state.context)
 
-        logger.info(" \n" \
-                    "🚀 Local models booted!\n" \
-                    "   Router  = %s\n" \
-                    "   Parser  = %s\n" \
-                    "   Threads = %s",
-            os.path.basename(ROUTER_MODEL_PATH),
-            os.path.basename(PARSER_MODEL_PATH),
-            MODEL_THREADS,
-        )
+            logger.info(" \n" \
+                        "🚀 Local models booted!\n" \
+                        "   Router  = %s\n" \
+                        "   Parser  = %s\n" \
+                        "   Threads = %s",
+                os.path.basename(ROUTER_MODEL_PATH),
+                os.path.basename(PARSER_MODEL_PATH),
+                MODEL_THREADS,
+            )
 
-        # 4. Use an isolated, clean task group block ONLY for long-running stream listeners
-        async with anyio.create_task_group() as tg:
+            # 4. Start the file watcher task inside the scoped lifespan task group
             app.state.lifespan_tg = tg
             await start_vault_watcher(app, tg)
             
-            # Control shifts back to FastAPI here to handle standard server endpoints
+            # Pass execution back to the FastAPI runtime
             yield  
 
-    except (ModelLoadError, Exception) as exc:
-        # Check against AnyIO's loop-agnostic cancellation exception class
-        if isinstance(exc, anyio.get_cancelled_exc_class()):
-            logger.info("📡 Application cancellation signal intercepted inside lifespan scope.")
-        else:
-            logger.critical("🚨 Multi-model lifecycle initialization crashed: %s", exc, exc_info=True)
-        yield
-        
-    finally:
-        # =====================================================================
-        # 🔒 DETERMINISTIC TEARDOWN PHASE
-        # =====================================================================
-        logger.info("🔒 Initiating structural server teardown procedures...")
-        
-        # Unlink filesystem watchers and memory stream pipes first
-        try:
-            await stop_vault_watcher(app)
-        except Exception as e:
-            logger.warning("Observer teardown warning: %s", e)
+        except (ModelLoadError, Exception) as exc:
+            if isinstance(exc, anyio.get_cancelled_exc_class()):
+                logger.info("📡 Application cancellation signal intercepted inside lifespan scope.")
+            else:
+                logger.critical("🚨 Multi-model lifecycle initialization crashed: %s", exc, exc_info=True)
+            yield
+            
+        finally:
+            # Deterministic cleanup phase when execution is stopped
+            logger.info("🔒 Initiating structural server teardown procedures...")
+            
+            # Unlink filesystem watchers first, allowing background tasks to exit
+            try:
+                await stop_vault_watcher(app)
+            except Exception as e:
+                logger.warning("Observer teardown warning: %s", e)
 
-        # Clear variable reference counts completely to satisfy garbage collection trees
-        app.state.engine = None
-        app.state.context = None
-        app.state.lifespan_tg = None
-        
-        logger.info("🔒 Local pipeline models and file system observer resources released cleanly.")
+            # Clear memory weights reference trees completely
+            app.state.engine = None
+            app.state.context = None
+            app.state.lifespan_tg = None
+            
+            logger.info("🔒 Local pipeline models and file system observer resources released cleanly.")
 
 
 # ============================================================================
 # FASTAPI APPLICATION INITIALIZATION
 # ============================================================================
 app = FastAPI(
-    title="Parser Log Detective Backend",
-    description="Dual-model offline orchestration dashboard for investigating system traffic anomalies.",
+    title="Anomalous",
+    description="Local investigation dashboard for analyzing network traffic anomalies.",
     lifespan=lifespan,
 )
 
@@ -195,7 +193,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Mount the modern log management REST endpoints and async SSE subscription streams
+# Mount the log management REST endpoints and async SSE subscription streams
 app.include_router(logs_router)
 app.include_router(events_router)
 
@@ -210,6 +208,7 @@ async def get_hardware_specs():
     Separates hyper-threaded logical blocks from physical hardware cores.
     """
 
+    # TODO: This should probably be improved with safe best-practice techniques
     physical_cores = psutil.cpu_count(logical=False) or 4
     total_system_ram_bytes = psutil.virtual_memory().total
     total_system_ram_gb = round(total_system_ram_bytes / (1024 ** 3))
@@ -246,7 +245,7 @@ async def select_model(request: ModelSelectionRequest):
         raise HTTPException(status_code=503, detail="Local model allocation context is currently uninitialized.")
         
     try:
-        # Offloads execution securely to thread worker pools via AnyIO behind the scenes
+        # Offloads execution securely to thread worker pools via AnyIO
         await context.update_model_selection(
             model_type=request.model_type,
             new_path=request.model_path
@@ -263,7 +262,7 @@ async def select_model(request: ModelSelectionRequest):
 # ============================================================================
 
 def get_engine() -> Optional[ReasoningEngine]:
-    """Retrieves the globally mounted routing engine instantiation from application state."""
+    """Retrieves the globally mounted routing engine instance from application state."""
     return app.state.engine
 
 
@@ -320,7 +319,7 @@ async def generic_chat_completion(request: ChatRequest):
     engine = verify_engine_availability()
     verify_message_length(request.user_message)
 
-    # Convert the type-safe chat request model entries cleanly into a dictionary structure list
+    # Convert the type-safe chat request model entries into a dictionary structure list
     compiled_history = [m.model_dump() for m in request.history]
     full_response_tokens = []
 
@@ -357,12 +356,14 @@ async def agentic_chat_token_stream(request: ChatRequest):
                 max_tokens=request.max_tokens,
                 top_p=request.top_p
             ):
-                payload_string = f"{model_source}:{token_delta}"
-                yield f"data: {quote(payload_string)}\n\n"
+                # Keep the structural routing colon unencoded so the UI text split works
+                encoded_token = quote(token_delta)
+                payload_string = f"{model_source}:{encoded_token}"
+                
+                yield f"data: {payload_string}\n\n"
         
         except anyio.get_cancelled_exc_class():
             logger.info("📡 Inbound token streaming line closed because frontend dashboard connection dropped.")
-            # Re-raise cancellation exceptions so the parent Task Group can finalize without leaving ghost threads behind.
             raise 
         except Exception as exc:
             logger.error(f"❌ Streaming token sequence broken unexpectedly: {exc}", exc_info=True)
