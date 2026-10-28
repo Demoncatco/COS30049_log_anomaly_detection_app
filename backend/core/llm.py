@@ -5,18 +5,22 @@ import logging
 import atexit
 from pathlib import Path
 from typing import Dict, Any, List, Optional, AsyncGenerator, Sequence
-from pydantic import BaseModel, Field
-from llama_cpp import Llama
+from pydantic import BaseModel
+from llama_cpp import Llama, llama_backend_free
 
 logger = logging.getLogger("LLMReasoning")
 
+# Fallback upstream error (most errors are centralized in core/errors.py)
 class ModelLoadError(Exception):
     """Raised when a local GGUF model binary is missing from disk paths."""
 
 class LLMConfig(BaseModel):
-    """Strict execution model parameter tracker matching Pydantic v2 specs."""
+    """
+    Strict execution model parameters matching Pydantic v2 specs.
+    This definition is a centralized template for downstream execution.
+    """
     router_model_path: str = "models/MiniCPM5-1B-Agentic-Tooluse-v3.Q4_K_M.gguf"
-    parser_model_path: str = "models/AnomalousInvestigator-2B-v1.gguf"
+    parser_model_path: str = "models/qwen2.5-coder-3b-instruct-q4_k_m.gguf"
     router_n_ctx: int = 1024
     n_ctx: int = 4096
     n_threads: int = 4
@@ -29,7 +33,7 @@ class LLMConfig(BaseModel):
     verbose: bool = False
 
 class LocalModelContext:
-    """Manages the memory lifecycle of both the intent router and deep parser models safely."""
+    """Manages the memory lifecycle of both engines using clean progressive allocations."""
     
     def __init__(self, config: LLMConfig):
         self.config = config
@@ -37,98 +41,98 @@ class LocalModelContext:
         self.parser: Optional[Llama] = None
         self.lock = anyio.Lock()
 
-        self._load_router_sync(self.config.router_model_path)
-        self._load_parser_sync(self.config.parser_model_path)
-
+        # FIX: Lazy load on demand inside the state machine turns instead of 
+        # initializing them together here, which causes C ++ singleton context overrides.
         atexit.register(self.close)
 
-    def _load_router_sync(self, model_path: str) -> None:
-        if not Path(model_path).is_file():
-            raise ModelLoadError(f"Target router GGUF missing at path: {model_path}")
+    def load_router(self) -> Llama:
+        """Ensures the router weights are isolated and active."""
+        if self.router is not None:
+            return self.router
             
+        # Free any lingering parser allocations first to prevent overlap or high RAM spikes
+        if self.parser is not None:
+            self.unload_parser()
+
+        if not Path(self.config.router_model_path).is_file():
+            raise ModelLoadError(f"Target router GGUF missing at path: {self.config.router_model_path}")
+            
+        logger.info("🧠 Loading Isolated Router Instance: %s", Path(self.config.router_model_path).name)
         self.router = Llama(
-            model_path=model_path,
+            model_path=self.config.router_model_path,
             n_ctx=self.config.router_n_ctx,
             n_threads=self.config.n_threads,
             n_threads_batch=self.config.n_threads_batch,
             n_batch=self.config.n_batch,
             n_ubatch=self.config.n_ubatch,
             n_gpu_layers=self.config.n_gpu_layers,
-            type_k=0, 
-            type_v=0, 
             use_mmap=self.config.use_mmap,
             use_mlock=self.config.use_mlock,
             verbose=self.config.verbose,
         )
-        self.config.router_model_path = model_path
+        return self.router
 
-    def _load_parser_sync(self, model_path: str) -> None:
-        if not Path(model_path).is_file():
-            raise ModelLoadError(f"Target parser GGUF missing at path: {model_path}")
+    def load_parser(self) -> Llama:
+        """Ensures the parser weights are isolated and active."""
+        if self.parser is not None:
+            return self.parser
+            
+        # Free router to clear the singleton cache matrix cleanly
+        if self.router is not None:
+            self.unload_router()
 
+        if not Path(self.config.parser_model_path).is_file():
+            raise ModelLoadError(f"Target parser GGUF missing at path: {self.config.parser_model_path}")
+
+        logger.info("🧠 Loading Isolated Parser Instance: %s", Path(self.config.parser_model_path).name)
         self.parser = Llama(
-            model_path=model_path,
+            model_path=self.config.parser_model_path,
             n_ctx=self.config.n_ctx,
             n_threads=self.config.n_threads,
             n_threads_batch=self.config.n_threads_batch,
             n_batch=self.config.n_batch,
             n_ubatch=self.config.n_ubatch,
             n_gpu_layers=self.config.n_gpu_layers,
-            type_k=0, 
-            type_v=0,
             use_mmap=self.config.use_mmap,
             use_mlock=self.config.use_mlock,
             verbose=self.config.verbose,
         )
-        self.config.parser_model_path = model_path
+        return self.parser
+
+    def unload_router(self) -> None:
+        if self.router is not None:
+            try:
+                self.router.close()
+            except Exception:
+                pass
+            self.router = None
+            gc.collect()
+
+    def unload_parser(self) -> None:
+        if self.parser is not None:
+            try:
+                self.parser.close()
+            except Exception:
+                pass
+            self.parser = None
+            gc.collect()
 
     async def update_model_selection(self, model_type: str, new_path: str) -> None:
         async with self.lock:
             if model_type.lower() == "router":
-                if self.config.router_model_path == new_path and self.router is not None: 
-                    return
-                self.router = None
-                gc.collect()
-                await anyio.to_thread.run_sync(self._load_router_sync, new_path)
+                self.unload_router()
+                self.config.router_model_path = new_path
             elif model_type.lower() == "parser":
-                if self.config.parser_model_path == new_path and self.parser is not None: 
-                    return
-                self.parser = None
-                gc.collect()
-                await anyio.to_thread.run_sync(self._load_parser_sync, new_path)
-            else:
-                raise ValueError(f"Unknown model selection type: {model_type}")
+                self.unload_parser()
+                self.config.parser_model_path = new_path
 
-    async def run_router_completion(self, messages: Sequence[Dict[str, Any]], temperature: float = 0.0, max_tokens: int = 256) -> Dict[str, Any]:
-        """Runs short tool intent classification routing tasks securely inside thread pools."""
-        if self.router is None:
-            raise ModelLoadError("Router engine execution requested while unmounted.")
-        
-        # Unpack items to avoid invariant list compilation errors
+    async def run_router_completion(self, messages: Sequence[Dict[str, Any]], temperature: float = 0.0, max_tokens: int = 192) -> Dict[str, Any]:
         cast_messages = [dict(m) for m in messages]
 
         def _blocking_call() -> Any:
-            # Asserts verify internal states cleanly for Pylance type tracking
-            assert self.router is not None
-            return self.router.create_chat_completion(
-                messages=cast_messages,  # type: ignore
-                temperature=temperature, 
-                max_tokens=max_tokens, 
-                stream=False
-            )
-        result = await anyio.to_thread.run_sync(_blocking_call)
-        return dict(result)
-
-    async def run_parser_completion(self, messages: Sequence[Dict[str, Any]], temperature: float = 0.0, max_tokens: int = 512) -> Dict[str, Any]:
-        """Runs full logs extraction context completions securely inside thread pools."""
-        if self.parser is None:
-            raise ModelLoadError("Parser engine execution requested while unmounted.")
-
-        cast_messages = [dict(m) for m in messages]
-
-        def _blocking_call() -> Any:
-            assert self.parser is not None
-            return self.parser.create_chat_completion(
+            # FIX: Pull cleanly from our hot-swappable loader method
+            router_instance = self.load_router()
+            return router_instance.create_chat_completion(
                 messages=cast_messages,  # type: ignore
                 temperature=temperature, 
                 max_tokens=max_tokens, 
@@ -138,70 +142,38 @@ class LocalModelContext:
         return dict(result)
 
     async def run_parser_stream(self, messages: Sequence[Dict[str, Any]], temperature: float, max_tokens: int, top_p: float) -> AsyncGenerator[Dict[str, Any], None]:
-        """Memory-safe asynchronous generator stream wrapper forwarding inference outputs chunk-by-chunk."""
-        if self.parser is None:
-            raise ModelLoadError("Parser engine requested while unmounted.")
-
         cast_messages = [dict(m) for m in messages]
-        
-        # Correctly import memory streams directly out of the proper internal anyio path layout
-        from anyio.streams.memory import MemoryObjectSendStream, MemoryObjectReceiveStream
-        send_stream, receive_stream = anyio.create_memory_object_stream(max_buffer_size=16)
 
-        def _blocking_generator_consumer(s_stream: MemoryObjectSendStream[dict[str, Any]]) -> None:
-            with s_stream:
-                assert self.parser is not None
-                sync_stream = self.parser.create_chat_completion(
-                    messages=cast_messages,  # type: ignore
-                    temperature=temperature, 
-                    max_tokens=max_tokens, 
-                    top_p=top_p, 
-                    stream=True
-                )
-                for chunk in sync_stream:
-                    anyio.from_thread.run(s_stream.send, dict(chunk))  # type: ignore
+        def _get_iterator() -> Any:
+            # FIX: Pull cleanly from our hot-swappable loader method
+            parser_instance = self.load_parser()
+            return parser_instance.create_chat_completion(
+                messages=cast_messages,  # type: ignore
+                temperature=temperature, 
+                max_tokens=max_tokens, 
+                top_p=top_p, 
+                stream=True
+            )
 
-        # Execute thread pipeline using an isolated, standard AnyIO worker thread routine
-        async def _run_in_background() -> None:
-            async with anyio.create_task_group() as tg:
-                tg.start_soon(lambda: anyio.to_thread.run_sync(_blocking_generator_consumer, send_stream))
+        iterator = await anyio.to_thread.run_sync(_get_iterator)
 
-        await anyio.to_thread.run_sync(lambda: anyio.from_thread.run(_run_in_background))
+        while True:
+            def _next_chunk():
+                try:
+                    return next(iterator)
+                except StopIteration:
+                    return None
 
-        async with receive_stream:
-            async for chunk in receive_stream:
-                yield chunk
+            chunk = await anyio.to_thread.run_sync(_next_chunk)
+            if chunk is None:
+                break
+            yield dict(chunk)
 
     def close(self) -> None:
-        """
-        Explicitly releases native C++ compute threads and memory maps.
-        Prevents parent process shutdown blocks during terminal exits.
-        """
-        # Enforce an idempotent check to avoid double-free loops if called twice
-        if self.router is None and self.parser is None:
-            return
-
-        print("\n🧠 [atexit] Unmounting asymmetric GGUF engines and joining thread pools...")
-        
-        if self.router is not None:
-            try:
-                if hasattr(self.router, "close"):
-                    self.router.close()
-                elif hasattr(self.router, "__del__"):
-                    self.router.__del__()
-            except Exception:
-                pass
-            self.router = None
-
-        if self.parser is not None:
-            try:
-                if hasattr(self.parser, "close"):
-                    self.parser.close()
-                elif hasattr(self.parser, "__del__"):
-                    self.parser.__del__()
-            except Exception:
-                pass
-            self.parser = None
-
-        gc.collect()
-        print("🔒 [atexit] Native GGUF model contexts destroyed cleanly.")
+        self.unload_router()
+        self.unload_parser()
+        try:
+            llama_backend_free()
+        except Exception:
+            pass
+        print("🔒 Asymmetric GGUF runtime context destroyed cleanly.")

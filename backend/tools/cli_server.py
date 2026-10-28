@@ -8,12 +8,12 @@ import sys
 import subprocess
 from pathlib import Path
 
-# 1. Calibrate absolute locations explicitly before parsing custom internal modules
+# Calibrate absolute locations explicitly before parsing internal modules
 CURRENT_DIR = Path(__file__).parent.resolve()
 BACKEND_ROOT = CURRENT_DIR if CURRENT_DIR.name == "backend" else CURRENT_DIR.parent
 PROJECT_ROOT = BACKEND_ROOT.parent
 
-# 2. Inject backend root into runtime system paths to safely align sub-module imports
+# Inject backend root into runtime system paths to safely align sub-module imports
 if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
@@ -26,9 +26,14 @@ from rich.table import Table
 
 from cli import format_local_path
 
-# Structural signature matching the command scaffold system in cli.py
+# Structural signature matching command scaffold system in cli.py
 cli = typer.Typer(help="📻 Operational controls for booting the server, running dev stacks, and verifying sandboxes.")
 console = Console()
+
+# Resolve Windows background creation safely
+# This requires a DETACHED_PROCESS flag fallback
+SUBPROCESS_CREATION_FLAGS = 0 if os.name != "nt" else 0x00000008
+
 
 def verify_execution_cwd() -> None:
     """
@@ -44,7 +49,7 @@ def verify_execution_cwd() -> None:
         console.print(f"Required Target Context: [green]'{resolved_backend}'[/green]\n")
         console.print("[bold cyan]💡 Actionable Remediation Step:[/bold cyan]")
         console.print("Please shift your terminal directory context to the correct directory location:")
-        console.print(f"  [bold clean]cd backend[/bold clean]\n")
+        console.print(f"  [bold green]cd backend[/bold green]\n")
         raise typer.Exit(code=1)
 
 
@@ -126,7 +131,6 @@ def start_dual_stack(
     active_processes = []
 
     async def _orchestrate_launch():
-        # 1. Spool up the frontend server process in the background
         frontend_path = PROJECT_ROOT / "frontend"
         if frontend_path.exists():
             if not (frontend_path / "node_modules").exists():
@@ -134,26 +138,30 @@ def start_dual_stack(
                 subprocess.run("npm install", shell=True, cwd=str(frontend_path), check=True)
             
             console.print("[bold yellow]🧠 Starting frontend UI engine context...[/bold yellow]")
-            # Use background Popen so it releases the terminal handle instantly
-            p_front = subprocess.Popen("npm run dev", shell=True, cwd=str(frontend_path))
+            p_front = subprocess.Popen(
+                "npm run dev", shell=True, cwd=str(frontend_path), creationflags=SUBPROCESS_CREATION_FLAGS
+            )
             active_processes.append(p_front)
 
         console.print("[bold green]🧠 Launching Anomalous application infrastructure![/bold green]\n")
 
-        # 2. Start the backend loop natively on the primary thread context
         if uvicorn_bin.exists():
             cmd = f'"{uvicorn_bin}" main:app --host {host} --port {port} --reload --reload-exclude tools'
             p_back = subprocess.Popen(cmd, shell=True, cwd=str(BACKEND_ROOT))
             active_processes.append(p_back)
-            p_back.wait() # Securely hold the primary main loop open here
-        else:
-            # Fallback inline instantiation using the anyio loop parameter hook
-            uvicorn.run("main:app", host=host, port=port, log_level="info", reload=True, loop="anyio")
             
+            # Non-blocking async loop hook to wait for the backend process without locking threads
+            while p_back.poll() is None:
+                await anyio.sleep(0.5)
+        else:
+            # Explicitly run fallback logic within a multi-threaded task runner to preserve signals
+            def _fallback():
+                uvicorn.run("main:app", host=host, port=port, log_level="info", reload=True, loop="anyio")
+            await anyio.to_thread.run_sync(_fallback)
 
     try:
         anyio.run(_orchestrate_launch)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, SystemExit):
         console.print("\n[bold yellow]🛑 Infrastructure shutdown signal caught. Releasing terminal handles...[/bold yellow]")
     finally:
         # Tear down all processes forcefully to avoid port leak locks
@@ -171,6 +179,7 @@ def start_dual_stack(
         except Exception:
             pass
 
+
 @cli.command("dev")
 def start_server(
     host: str = typer.Option("127.0.0.1", "--host", "-h", help="The binding host interface address parameter network route."),
@@ -179,7 +188,6 @@ def start_server(
 ) -> None:
     """
     Spins up the global FastAPI backend web server framework context natively via Uvicorn.
-    You can use `anomalous cleanup free` to clear blocked ports if needed (cli_cleanup.py).
     """
     verify_execution_cwd()
     
@@ -194,21 +202,15 @@ def start_server(
     uvicorn_bin = get_uvicorn_binary()
     if uvicorn_bin.exists():
         cmd = f'"{uvicorn_bin}" main:app --host {host} --port {port} --workers {workers} --reload --reload-exclude tools'
-        
-        # 1. Open the process using Popen so we retain structural control handles
         proc = subprocess.Popen(cmd, shell=True, cwd=str(BACKEND_ROOT))
         
         try:
-            # Let it run actively in the foreground
             proc.wait()
         except KeyboardInterrupt:
-            # 2. Intercept the Ctrl+C signal directly at the CLI level
             console.print("\n[bold yellow]🛑 Infrastructure shutdown signal caught. Cleaning up process trees...[/bold yellow]")
         finally:
-            # 3. If the process is still hanging or orphaned, forcefully wipe its entire tree
             if proc.poll() is None:
                 if os.name == "nt":
-                    # Force tree-kill (/T) and close process handle (/F) on Windows
                     subprocess.run(
                         f"taskkill /F /T /PID {proc.pid}", 
                         shell=True, 

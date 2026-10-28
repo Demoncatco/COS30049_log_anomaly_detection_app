@@ -15,7 +15,8 @@ from pydantic import BaseModel, Field
 from core.errors import SecuritySandboxViolation
 
 # =====================================================================
-# Hardcoded Demonstration Safety Configuration Toggles
+# HARDCODED DEMO SECURITY TOGGLES
+# TODO: You may need to disable these for development (temporary)
 # =====================================================================
 SAFETY_ENFORCE_PERMISSIONS = True     # Rule 1: Limit file access to the current OS owner
 SAFETY_SANDBOX_BOUNDS = True          # Rule 2: Prevent path traversal/escapes out of the vault
@@ -23,6 +24,7 @@ SAFETY_PREVENT_EXECUTION = True       # Rule 3: Strip execution attributes from 
 SAFETY_DETECT_MALICIOUS = True        # Rule 5: Scan contents for prompt injections or system manipulation
 
 # Centralized vault root folder constraint
+# TODO: These specs needs to be realigned with the application requirements
 #
 # This functionality needs to be secure:
 # 1. Cannot be accessible to other OS users
@@ -260,7 +262,7 @@ class VaultLogManager:
             # Gather contents safely via the low-RAM streaming utility peek method
             sample_text, _ = cls.peek_file_stream(full_path)
 
-            # Look for an adjacent sidecar configuration tracker file (.yaml)
+            # Look for an adjacent sidecar configuration file (.yaml)
             meta_path = full_path.with_suffix(".yaml")
             metadata: Dict[str, Any] = {}
             if meta_path.exists() and cls.check_permissions(meta_path):
@@ -283,12 +285,12 @@ class VaultLogManager:
     @staticmethod
     def _mutate_sidecar_metadata(existing_meta: Dict[str, Any], target_key: str, value: Any) -> Dict[str, Any]:
         """
-        Target Fix: Explicit dictionary casting guards prevent Pylance None-type unpack errors.
+        Explicit dictionary casting guards prevent Pylance None-type unpack errors.
         Modifies a separate copy of tracking configurations dynamically.
         """
         updated_meta = dict(existing_meta) if isinstance(existing_meta, dict) else {}
         updated_meta[target_key] = value
-        logger.info(f"🎯 State Mutation Success: Modified sidecar tracker key: ['{target_key}'] -> {value}")
+        logger.info(f"🎯 Mutation Success: Modified sidecar tracker key: ['{target_key}'] -> {value}")
         return updated_meta
 
     @classmethod
@@ -312,12 +314,11 @@ class VaultLogManager:
             if meta_path.exists() and cls.check_permissions(meta_path):
                 with open(meta_path, "r", encoding="utf-8") as mf:
                     loaded_meta = yaml.safe_load(mf)
-                    # TARGET FIX: Force strict dictionary casting assignment logic right inside 
-                    # the loop block to narrow types down and satisfy static checker tracking
+                    # Force strict dictionary assignment inside the loop (narrow types and satisfy static checker)
                     if isinstance(loaded_meta, dict):
                         existing_metadata = {str(k): v for k, v in loaded_meta.items()}
 
-            # --- ATOMIC METADATA MUTATION ---
+            # Atomic metadata mutation
             if attrs.get("patch_action") == "toggle_security_flag":
                 target_key = str(attrs.get("target_flag_key", "is_anomaly_suspect"))
                 set_state = bool(attrs.get("set_state", True))
@@ -348,11 +349,11 @@ class VaultLogManager:
                 "security_alerts": list(set(list(existing_metadata.get("security_alerts", [])) + security_alerts))
             }
 
-            # Rule 3 Protection: Keep raw file execution parameters completely locked down
+            # Rule 3: Keep raw file execution parameters completely locked down
             if SAFETY_PREVENT_EXECUTION and full_path.exists():
                 full_path.chmod(full_path.stat().st_mode & ~stat.S_IEXEC & ~stat.S_IXGRP & ~stat.S_IXOTH)
 
-            # Write out the sidecar configuration sheet
+            # Write out the sidecar configuration
             with open(meta_path, "w", encoding="utf-8") as mf:
                 yaml.dump(finalized_metadata, mf, sort_keys=False, allow_unicode=True)
 
