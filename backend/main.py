@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 from core.errors import register_error_handlers, WorkspaceAlignmentError
 from core.llm import LocalModelContext, ModelLoadError, LLMConfig
 from services.reasoning import ReasoningEngine
+from services.vector_store import NumpySQLiteVectorStore
 
 # Import the logs API router and async cross-thread events controller
 from api.logs import router as logs_router
@@ -44,6 +45,11 @@ ROUTER_MODEL_PATH = os.getenv(
 PARSER_MODEL_PATH = os.getenv(
     "PARSER_MODEL_PATH",
     "models/qwen2.5-coder-3b-instruct-q4_k_m.gguf",
+)
+
+EMBED_MODEL_PATH = os.getenv(
+    "EMBED_MODEL_PATH",
+    "models/nomic-embed-text-v1.5.Q4_K_M.gguf",
 )
 
 MODEL_THREADS = int(os.getenv("MODEL_THREADS", "4"))
@@ -106,6 +112,7 @@ async def lifespan(app: FastAPI):
 
     app.state.context = None
     app.state.engine = None
+    app.state.vector_store = None
     app.state.lifespan_tg = None
 
     # Open a single task group that encompasses the entire lifecycle of the app
@@ -115,6 +122,7 @@ async def lifespan(app: FastAPI):
             llm_settings = LLMConfig(
                 router_model_path=ROUTER_MODEL_PATH,
                 parser_model_path=PARSER_MODEL_PATH,
+                embed_model_path=EMBED_MODEL_PATH,
                 n_ctx=MODEL_CONTEXT,
                 n_threads=MODEL_THREADS,
                 n_threads_batch=MODEL_THREADS_BATCH,
@@ -127,13 +135,28 @@ async def lifespan(app: FastAPI):
             app.state.context = LocalModelContext(llm_settings)
             app.state.engine = ReasoningEngine(app.state.context)
 
+            # 3b. Load the embedding model once and open the vector store at its dimension.
+            # If the embedding GGUF is missing, chat still works and only search is unavailable.
+            try:
+                context: LocalModelContext = app.state.context
+                dimension = await anyio.to_thread.run_sync(lambda: context.load_embedder().n_embd())
+                app.state.vector_store = await anyio.to_thread.run_sync(
+                    lambda: NumpySQLiteVectorStore(context.embedding_model_name, dimension)
+                )
+                logger.info("🧭 Vector store ready: %d documents, %d dimensions",
+                            app.state.vector_store.count(), dimension)
+            except ModelLoadError as exc:
+                logger.warning("🧭 Vector search disabled: %s", exc)
+
             logger.info(" \n" \
                         "🚀 Local models booted!\n" \
                         "   Router  = %s\n" \
                         "   Parser  = %s\n" \
+                        "   Embedder = %s\n" \
                         "   Threads = %s",
                 os.path.basename(ROUTER_MODEL_PATH),
                 os.path.basename(PARSER_MODEL_PATH),
+                os.path.basename(EMBED_MODEL_PATH),
                 MODEL_THREADS,
             )
 
@@ -160,6 +183,11 @@ async def lifespan(app: FastAPI):
                 await stop_vault_watcher(app)
             except Exception as e:
                 logger.warning("Observer teardown warning: %s", e)
+
+            # Close the index database before releasing the models
+            if app.state.vector_store is not None:
+                app.state.vector_store.close()
+                app.state.vector_store = None
 
             # Clear memory weights reference trees completely
             app.state.engine = None
@@ -307,6 +335,8 @@ async def health_check_route():
         "status": "ready" if engine else "unavailable",
         "router_model": os.path.basename(ROUTER_MODEL_PATH),
         "parser_model": os.path.basename(PARSER_MODEL_PATH),
+        "embedding_model": os.path.basename(EMBED_MODEL_PATH),
+        "vector_store": "ready" if app.state.vector_store is not None else "unavailable",
     }
 
 
