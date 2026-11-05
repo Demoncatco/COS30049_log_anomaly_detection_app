@@ -1,0 +1,18 @@
+dataset,query,relevant_chunks,relevant_in_top5,recall_at_5,hit_at_5,reciprocal_rank,top_score
+hdfs,which blocks failed to be deleted,2,0,0.0,0.0,0.0,0.1326
+hdfs,replication of a block timed out,2,2,1.0,1.0,1.0,0.2835
+hdfs,errors while writing a block through the pipeline,5,1,0.2,1.0,1.0,0.1637
+hdfs,client errors while a block was being served,2,1,0.5,1.0,0.5,0.2758
+hdfs,block copied over to another datanode,5,1,0.2,1.0,0.5,0.3381
+hdfs,an empty packet arrived for a block,2,2,1.0,1.0,1.0,0.3896
+hdfs,duplicate report that a block copy was stored,3,0,0.0,0.0,0.0,0.1429
+hdfs,packet responder thread was interrupted,3,0,0.0,0.0,0.0,0.0778
+hdfs,namenode allocated a new block for a file,64,1,0.2,1.0,1.0,0.2534
+openstack,how long did the virtual machine take to build,39,2,0.4,1.0,0.5,0.1369
+openstack,virtual machine was shut down and terminated,45,2,0.4,1.0,0.3333333333333333,0.0397
+openstack,instance files were deleted from disk,49,3,0.6,1.0,1.0,0.243
+openstack,free memory and disk space on the compute host,63,5,1.0,1.0,1.0,0.2803
+openstack,unused cached images were removed,43,0,0.0,0.0,0.0,0.1755
+openstack,API error because no instances were found,42,4,0.8,1.0,0.5,0.1787
+openstack,cpu affinity not supported error,1,1,1.0,1.0,1.0,0.1871
+openstack,power state sync between the database and hypervisor,69,5,1.0,1.0,1.0,0.2073

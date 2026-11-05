@@ -1,5 +1,3 @@
-# main.py
-#
 # Global API Gateway routing execution contexts for the local log parsing backend.
 # Orchestrates non-blocking multi-threaded AI streaming and safe background listeners.
 
@@ -20,6 +18,7 @@ from core.errors import register_error_handlers, WorkspaceAlignmentError
 from core.llm import LocalModelContext, ModelLoadError, LLMConfig
 from services.reasoning import ReasoningEngine
 from services.vector_store import NumpySQLiteVectorStore
+from services.indexer import LogIndexer
 
 # Import the logs API router and async cross-thread events controller
 from api.logs import router as logs_router
@@ -113,6 +112,7 @@ async def lifespan(app: FastAPI):
     app.state.context = None
     app.state.engine = None
     app.state.vector_store = None
+    app.state.indexer = None
     app.state.lifespan_tg = None
 
     # Open a single task group that encompasses the entire lifecycle of the app
@@ -162,6 +162,15 @@ async def lifespan(app: FastAPI):
 
             # 4. Start the file watcher task inside the scoped lifespan task group
             app.state.lifespan_tg = tg
+
+            # 4b. Start the indexer before the watcher so the watcher can hand it events,
+            # then queue existing vault files (unchanged ones are skipped by hash)
+            if app.state.vector_store is not None:
+                app.state.indexer = LogIndexer(app.state.vector_store, app.state.context)
+                await app.state.indexer.start(tg)
+                queued = app.state.indexer.schedule_existing()
+                logger.info("🧭 Indexer ready: checking %d vault files in the background", queued)
+
             await start_vault_watcher(app, tg)
             
             # Pass execution back to the FastAPI runtime
@@ -183,6 +192,11 @@ async def lifespan(app: FastAPI):
                 await stop_vault_watcher(app)
             except Exception as e:
                 logger.warning("Observer teardown warning: %s", e)
+
+            # Cancel indexing jobs before the index database they write to is closed
+            if app.state.indexer is not None:
+                app.state.indexer.stop()
+                app.state.indexer = None
 
             # Close the index database before releasing the models
             if app.state.vector_store is not None:
@@ -337,6 +351,7 @@ async def health_check_route():
         "parser_model": os.path.basename(PARSER_MODEL_PATH),
         "embedding_model": os.path.basename(EMBED_MODEL_PATH),
         "vector_store": "ready" if app.state.vector_store is not None else "unavailable",
+        "indexer": "ready" if getattr(app.state, "indexer", None) is not None else "unavailable",
     }
 
 

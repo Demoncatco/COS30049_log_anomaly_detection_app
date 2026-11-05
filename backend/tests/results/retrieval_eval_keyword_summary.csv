@@ -1,0 +1,4 @@
+dataset,queries,recall_at_5,hit_at_5,mrr
+hdfs,9,0.344,0.667,0.556
+openstack,8,0.65,0.875,0.667
+all,17,0.488,0.765,0.608

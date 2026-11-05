@@ -27,7 +27,7 @@ dependencies = [
     "fastapi>=0.115.0",             # Asynchronous API engine (v2 only for Python 3.14 support)
     "uvicorn[standard]>=0.30.0",    # Local server to host the local FastAPI endpoints
     "pydantic>=2.12.0",             # Type-safe data validation (to prevent Python 3.14 v1 compatibility crashes)
-    "anyio>=4.0.0",                 # Manages asynchronous thread pools so local model inference won't block the API
+    "anyio>=4.11.0",                # Manages asynchronous thread pools so local model inference won't block the API (4.11+ for event loop tokens used by the vault watcher)
 
     # Vector store (cosine search over log chunk embeddings; SQLite itself is in the standard library)
     "numpy==2.5.3",                 # Pinned to model/env.yml so the saved scikit-learn models load identically
@@ -60,6 +60,7 @@ llm = [
 dev = [
     "pytest>=8.0.0",                # Highly scalable automated testing framework
     "ruff>=0.3.0",                  # Strict code formatter to keep codebase clean
+    "httpx2>=2.0.0",                # HTTP client behind FastAPI's TestClient (newer Starlette requires it)
 ]
 
 # === Package Discovery ===
