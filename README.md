@@ -40,7 +40,12 @@ pip install -e .[llm,dev]
   - Analyses the output data from tool calls for investigative responses to users
   - **Download it here:** https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct-GGUF
 
+3. `nomic-embed-text-v1.5.Q4_K_M.gguf` (embedding model for log search, ~81 MiB)
+  - Turns log chunks and search queries into vectors for the local vector store
+  - **Download it here:** https://huggingface.co/nomic-ai/nomic-embed-text-v1.5-GGUF
+
 Download the GGUFs and drop them into the `backend/models` folder!  
+Check the embedding model works on your machine with `anomalous embed spike`.  
 *Once implemented, the parsing model will report on machine learning outputs.*  
 
 ## 3. Launch the Anomalous Infrastructure

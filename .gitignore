@@ -19,3 +19,6 @@ ENV/
 .pipeline_cache/
 .archive/
 *.gguf
+
+# Local vector index (rebuilt from the vault, may contain log contents)
+backend/data/index/

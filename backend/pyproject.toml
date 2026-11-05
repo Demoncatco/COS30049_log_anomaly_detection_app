@@ -29,6 +29,9 @@ dependencies = [
     "pydantic>=2.12.0",             # Type-safe data validation (to prevent Python 3.14 v1 compatibility crashes)
     "anyio>=4.0.0",                 # Manages asynchronous thread pools so local model inference won't block the API
 
+    # Vector store (cosine search over log chunk embeddings; SQLite itself is in the standard library)
+    "numpy==2.5.3",                 # Pinned to model/env.yml so the saved scikit-learn models load identically
+
     # System Hardware Metrics Tracker
     "psutil>=6.0.0",
 
