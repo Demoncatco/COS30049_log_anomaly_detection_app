@@ -1,5 +1,6 @@
 import os
 import re
+import unicodedata
 import stat
 import gzip
 import json
