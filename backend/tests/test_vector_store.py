@@ -171,7 +171,7 @@ def test_index_file_is_owner_only(tmp_path):
 
 def test_every_statement_is_parameterised():
     """The only formatted SQL is the placeholder list in search()."""
-    source = (Path(__file__).resolve().parents[1] / "services" / "vector_store.py").read_text()
+    source = (Path(__file__).resolve().parents[1] / "services" / "vector_store.py").read_text(encoding="utf-8")
     assert source.count('f"""') == 1
     assert "WHERE id IN ({placeholders})" in source
     assert "% (" not in source and ".format(" not in source
