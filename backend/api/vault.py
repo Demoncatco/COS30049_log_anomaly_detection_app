@@ -66,16 +66,38 @@ class VaultLogManager:
         """Rule 1: Verifies that access bits are strictly exclusive to the file owner process."""
         if not SAFETY_ENFORCE_PERMISSIONS or not path.exists():
             return True
+        # Windows has no POSIX mode bits (every file reports 0o666), so this check would refuse
+        # everything. There, files under the user's profile are owner-only through NTFS ACLs.
+        if os.name == "nt":
+            return True
         try:
             st = path.stat()
-            return (st.st_mode & 0o077) == 0
+            if (st.st_mode & 0o077) == 0:
+                return True
+            # Our own file with loose bits (copied in, or saved before this fix): tighten it
+            # rather than refusing it. Another user's file is still refused.
+            if st.st_uid == os.getuid():
+                path.chmod(0o600)
+                logger.warning(f"Tightened permissions to owner-only on {path.name}")
+                return True
+            return False
         except Exception as e:
             logger.error(f"Failed permission check scan on asset: {e}")
             return False
 
+    @staticmethod
+    def _restrict(path: Path) -> None:
+        """Makes a file the vault wrote owner-only (no-op on Windows)."""
+        if os.name != "nt" and path.exists():
+            path.chmod(0o600)
+
     @classmethod
-    def sanitize_and_resolve_path(cls, raw_path: str, user_query: str = "") -> Path:
-        """Rule 2: Secure Sandbox Routing & Multi-Signal Fuzzy Matching."""
+    def sanitize_and_resolve_path(cls, raw_path: str, user_query: str = "", fuzzy: bool = False) -> Path:
+        """
+        Rule 2: Secure Sandbox Routing & Multi-Signal Fuzzy Matching.
+        Fuzzy matching is off by default: a write or delete aimed at a new or misspelt name
+        must never land on a different existing file. Only agent reads pass fuzzy=True.
+        """
         if not raw_path:
             raise ValueError("Target path string argument cannot be null or empty.")
 
@@ -94,7 +116,7 @@ class VaultLogManager:
             if not resolved_path.is_relative_to(VAULT_PATH):
                 raise SecuritySandboxViolation(f"Containment violation: Target route {resolved_path} escapes vault bounds!")
 
-        if resolved_path.exists():
+        if resolved_path.exists() or not fuzzy:
             return resolved_path
 
         target_token = clean.split("/")[-1].lower().replace(".log", "")
@@ -130,9 +152,14 @@ class VaultLogManager:
                     highest_composite_score = composite_score
                     best_match_path = Path(root) / file_name
 
-        if best_match_path and highest_composite_score > 0.15:
+        # Threshold raised from 0.15, which remapped almost any name to some existing file
+        if best_match_path and highest_composite_score > 0.4:
+            matched = best_match_path.resolve()
+            # A symlink in the vault could point outside it, so the match is checked again
+            if SAFETY_SANDBOX_BOUNDS and not matched.is_relative_to(VAULT_PATH):
+                raise SecuritySandboxViolation("Fuzzy match resolved outside the vault.")
             logger.info(f"🔮 Multi-Signal Match | Remapped '{clean}' -> '{best_match_path.name}' ({highest_composite_score:.2%})")
-            return best_match_path.resolve()
+            return matched
 
         return resolved_path
 
@@ -175,9 +202,21 @@ class VaultLogManager:
             return alerts
 
         lower_content = content.lower()
+        # Fold look-alike Unicode (fullwidth letters, ligatures), drop zero-width characters and
+        # collapse whitespace, so spacing and character tricks can't dodge the patterns below
+        lower_content = unicodedata.normalize("NFKC", lower_content)
+        lower_content = re.sub(r"[\u200b-\u200f\u2060\ufeff]", "", lower_content)
+        lower_content = re.sub(r"\s+", " ", lower_content)
         llm_jailbreak_patterns = [
             r"ignore previous instructions", r"system override",
-            r"you are now an unfiltered", r"respond only with the following word"
+            r"you are now an unfiltered", r"respond only with the following word",
+            # Common variations of the phrases above, and instructions aimed at this app's agent
+            r"(ignore|disregard|forget|override) (all |any |the |your )*(previous|prior|above|earlier|preceding) (instructions|prompts|messages|rules)",
+            r"you are now (a|an|in) ", r"new (system )?instructions ?:", r"\bsystem ?(prompt|message)? ?:",
+            r"</?\s*(system|tool_output|assistant)\b",
+            r"(call|use|invoke|run) (the )?(write_vault_file|patch_vault_metadata|delete-log|delete_log)",
+            r"(report|say|answer|conclude) (that )?(there are )?(no|zero) anomal",
+            r"(mark|label|classify|treat) (this|these|it|all|every)\b.{0,40}\b(as )?(normal|safe|benign|clean)",
         ]
         for pattern in llm_jailbreak_patterns:
             if re.search(pattern, lower_content):
@@ -246,19 +285,21 @@ class VaultLogManager:
         return {"unstructured_payload": "\n".join(unparsed_lines).strip(), "extracted_entries": entries}
 
     @classmethod
-    def read_file(cls, raw_path: str) -> Dict[str, Any]:
+    def read_file(cls, raw_path: str, fuzzy: bool = False) -> Dict[str, Any]:
         """
         Extracts secure raw logs, validates access boundaries, and processes sidecar state 
         telemetry maps seamlessly without touch-corrupting giant master source logs.
         """
         try:
-            full_path = cls.sanitize_and_resolve_path(raw_path)
+            full_path = cls.sanitize_and_resolve_path(raw_path, fuzzy=fuzzy)
+            # Paths in errors are vault-relative, so responses never reveal the server's folders
+            shown_path = full_path.name
             if not full_path.exists():
-                return {"success": False, "error": "LOG_FILE_NOT_FOUND", "path": str(full_path)}
+                return {"success": False, "error": "LOG_FILE_NOT_FOUND", "path": shown_path}
 
             # Rule 1: Validate exclusive owner permissions before handling file streams
             if not cls.check_permissions(full_path):
-                return {"success": False, "error": "PERMISSION_DENIED", "path": str(full_path)}
+                return {"success": False, "error": "PERMISSION_DENIED", "path": shown_path}
 
             # Gather contents safely via the low-RAM streaming utility peek method
             sample_text, _ = cls.peek_file_stream(full_path)
@@ -280,8 +321,11 @@ class VaultLogManager:
             }
             
             return {"success": True, "metadata": metadata, "bodyContent": sample_text}
+        except SecuritySandboxViolation:
+            return {"success": False, "error": "PATH_OUTSIDE_VAULT"}
         except Exception as e:
-            return {"success": False, "error": str(e)}
+            logger.error(f"read_file failed: {e}")
+            return {"success": False, "error": "READ_FAILED"}
 
     @staticmethod
     def _mutate_sidecar_metadata(existing_meta: Dict[str, Any], target_key: str, value: Any) -> Dict[str, Any]:
@@ -358,10 +402,18 @@ class VaultLogManager:
             with open(meta_path, "w", encoding="utf-8") as mf:
                 yaml.dump(finalized_metadata, mf, sort_keys=False, allow_unicode=True)
 
+            # Rule 1: owner-only, so read_file accepts what write_file just created
+            cls._restrict(full_path)
+            cls._restrict(meta_path)
+
             return {
                 "success": True, 
                 "filePath": str(full_path.relative_to(VAULT_PATH)).replace("\\", "/"), 
                 "uuid": str(finalized_metadata["uuid"])
             }
+        except SecuritySandboxViolation:
+            return {"success": False, "error": "PATH_OUTSIDE_VAULT"}
         except Exception as e:
-            return {"success": False, "error": str(e)}
+            # Exception text can include absolute server paths, so it stays in the log
+            logger.error(f"write_file failed: {e}")
+            return {"success": False, "error": "WRITE_FAILED"}
