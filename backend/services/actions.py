@@ -81,7 +81,7 @@ class UnifiedActionManager:
                 # Kept for the current router prompt, but now returns a short excerpt rather than
                 # 64 KB of raw text; analyse_file and search_logs are the better tools for questions
                 raw_path = target_call.get("relative_file_path", "")
-                result = VaultLogManager.read_file(raw_path)
+                result = VaultLogManager.read_file(raw_path, fuzzy=True)  # Router typos are common
                 if not result.get("success"):
                     return compact_json({"success": False, "error": str(result.get("error"))})
                 meta = result.get("metadata") or {}
@@ -122,7 +122,7 @@ class UnifiedActionManager:
             raw += ".log"  # The router often drops the extension
         path, rel = resolve_vault_file(raw)
         if not path.exists():
-            fuzzy = VaultLogManager.sanitize_and_resolve_path(raw)
+            fuzzy = VaultLogManager.sanitize_and_resolve_path(raw, fuzzy=True)
             path, rel = resolve_vault_file(fuzzy.relative_to(VAULT_PATH).as_posix())
         return rel
 
@@ -205,14 +205,36 @@ class UnifiedActionManager:
             k = max(1, min(int(call.get("k", 3) or 3), 5))
         except (TypeError, ValueError):
             k = 3
-        file_filter: Optional[str] = self._resolve(call["relative_file_path"]) if call.get("relative_file_path") else None
+        raw_path = call.get("relative_file_path") or call.get("path")
+        file_filter: Optional[str] = self._resolve(raw_path) if raw_path else None
 
         import anyio
         vector = await self.embedder.embed_query(query)
         hits = await anyio.to_thread.run_sync(lambda: self.vector_store.search(vector, k=k, file_path=file_filter))
-        results: List[Dict[str, Any]] = [
-            {"file": h.file_path, "lines": f"{h.start_line}-{h.end_line}", "score": h.score,
-             "flagged_injection": bool(h.extra.get("flagged")), "text": h.text[:300]}
-            for h in hits
-        ]
-        return compact_json({"success": True, "query": query, "note": UNTRUSTED_NOTE, "results": results})
+
+        # Analyse the files the hits came from (cached after the first time), so each block in a
+        # hit carries its score and explain_session can answer straight after this call
+        scores: Dict[str, Dict[str, Any]] = {}
+        if self.detector is not None:
+            for file_path in list(dict.fromkeys(h.file_path for h in hits))[:2]:
+                try:
+                    analysis = await self.detector.analyse(file_path)
+                except Exception as exc:  # Busy, unsupported or removed: search still answers
+                    logger.info("search_logs skipped scoring %s: %s", file_path, type(exc).__name__)
+                    continue
+                scores.update({s.block_id: {"score": s.score, "flagged": s.flagged} for s in analysis.sessions})
+
+        results: List[Dict[str, Any]] = []
+        for h in hits:
+            blocks = [b for b in h.extra.get("block_ids", []) if BLOCK_ID_PATTERN.match(str(b))]
+            # Flagged blocks first, so the router's follow-up picks the interesting one
+            blocks.sort(key=lambda b: -scores.get(b, {}).get("score", 0.0))
+            results.append({
+                "file": h.file_path, "lines": f"{h.start_line}-{h.end_line}", "score": h.score,
+                "flagged_injection": bool(h.extra.get("flagged")),
+                "block_ids": blocks[:3],
+                "flagged_blocks": [b for b in blocks if scores.get(b, {}).get("flagged")][:3],
+                "text": h.text[:240],
+            })
+        return compact_json({"success": True, "query": query, "note": UNTRUSTED_NOTE, "results": results,
+                             "next": "Call explain_session with a block_id to see why it was flagged."})
