@@ -32,6 +32,12 @@ dependencies = [
     # Vector store (cosine search over log chunk embeddings; SQLite itself is in the standard library)
     "numpy==2.5.3",                 # Pinned to model/env.yml so the saved scikit-learn models load identically
 
+    # Detection models (Assignment 2). Exact versions from model/env.yml: a pickled model is only
+    # guaranteed to load and predict identically with the library versions that saved it.
+    # pandas is not listed because the server never imports it (only the training scripts do).
+    "scikit-learn==1.9.1",          # Random Forest, KMeans pipeline and PCA classes inside the pickles
+    "joblib==1.6.0",                # Loads the .joblib files (after the SHA-256 check in core/model_integrity.py)
+
     # System Hardware Metrics Tracker
     "psutil>=6.0.0",
 

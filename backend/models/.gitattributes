@@ -1,0 +1,2 @@
+# Keep model files byte-for-byte: line-ending conversion would break MANIFEST.sha256
+* -text

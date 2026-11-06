@@ -19,11 +19,14 @@ from core.llm import LocalModelContext, ModelLoadError, LLMConfig
 from services.reasoning import ReasoningEngine
 from services.vector_store import NumpySQLiteVectorStore
 from services.indexer import LogIndexer
+from services.detection import DetectionService, load_models
+from services.actions import UnifiedActionManager
 
 # Import the logs API router and async cross-thread events controller
 from api.logs import router as logs_router
 from api.events import router as events_router
 from api.events import start_vault_watcher, stop_vault_watcher
+from api.analysis import router as analysis_router
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("API")
@@ -109,8 +112,13 @@ async def lifespan(app: FastAPI):
             f"executed from '{cwd}'. Shift shell targets into the 'backend/' directory folder."
         )
 
+    # 1b. Verify every model file against models/MANIFEST.sha256, then load the models once.
+    # Deliberately outside the try below: a tampered or missing model stops the server here.
+    models = await anyio.to_thread.run_sync(load_models)
+
     app.state.context = None
     app.state.engine = None
+    app.state.detector = DetectionService(models)
     app.state.vector_store = None
     app.state.indexer = None
     app.state.lifespan_tg = None
@@ -147,6 +155,13 @@ async def lifespan(app: FastAPI):
                             app.state.vector_store.count(), dimension)
             except ModelLoadError as exc:
                 logger.warning("🧭 Vector search disabled: %s", exc)
+
+            # 3c. Give the agent its read-only tools over the detection models and the index
+            app.state.engine.actions = UnifiedActionManager(
+                detector=app.state.detector,
+                vector_store=app.state.vector_store,
+                embedder=app.state.context if app.state.vector_store is not None else None,
+            )
 
             logger.info(" \n" \
                         "🚀 Local models booted!\n" \
@@ -205,6 +220,7 @@ async def lifespan(app: FastAPI):
 
             # Clear memory weights reference trees completely
             app.state.engine = None
+            app.state.detector = None
             app.state.context = None
             app.state.lifespan_tg = None
             
@@ -238,6 +254,7 @@ app.add_middleware(
 # Mount the log management REST endpoints and async SSE subscription streams
 app.include_router(logs_router)
 app.include_router(events_router)
+app.include_router(analysis_router)
 
 # ============================================================================
 # HARDWARE CAPACITY INTERCEPTION
@@ -352,6 +369,7 @@ async def health_check_route():
         "embedding_model": os.path.basename(EMBED_MODEL_PATH),
         "vector_store": "ready" if app.state.vector_store is not None else "unavailable",
         "indexer": "ready" if getattr(app.state, "indexer", None) is not None else "unavailable",
+        "detection_models": app.state.detector.bundle.version if getattr(app.state, "detector", None) else "unavailable",
     }
 
 

@@ -291,6 +291,9 @@ async def delete_log_file(relative_file_path: str, request: Request):
     indexed_path = resolved_path.relative_to(VAULT_PATH).as_posix()
     indexer = getattr(request.app.state, "indexer", None)
     store = getattr(request.app.state, "vector_store", None)
+    detector = getattr(request.app.state, "detector", None)
+    if detector is not None:
+        detector.forget(indexed_path)  # Drops the in-memory result; the hash-keyed cache can't be reused for new content
     if indexer is not None:
         vectors_removed = await indexer.remove(indexed_path)
     elif store is not None:

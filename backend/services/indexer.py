@@ -23,7 +23,7 @@ import numpy as np
 from api.vault import VAULT_PATH, VaultLogManager
 from core.errors import SecuritySandboxViolation
 from services.vector_store import VectorRecord, VectorStore, VectorStoreFullError
-from tools.cli_sessions import skeleton  # Moves to services/hdfs_parsing.py with the shared parsing work
+from services.hdfs_parsing import skeleton
 
 logger = logging.getLogger("LogIndexer")
 

@@ -1,9 +1,7 @@
 import csv
 import gzip
 import hashlib
-import math
 import re
-from calendar import timegm
 from collections import Counter
 from pathlib import Path
 from typing import Optional
@@ -12,16 +10,13 @@ from rich.console import Console
 from rich.table import Table
 
 from cli import format_local_path
+# Shared with the server, so uploaded logs get exactly the features the models were trained on
+from services.hdfs_parsing import extract, feature_names, load_templates
 
 cli = typer.Typer(help="🧮 Turns block sessions into fixed-length numeric feature vectors.")
 console = Console()
 
 csv.field_size_limit(2**31 - 1)  # long EventSequence fields (2**31 - 1 is safe on Windows)
-
-# Templates whose wording reports a problem. Derived from template text rather than hand-picked,
-# so the rule is explainable. Note: E4 ("Got exception while serving") matches, but also occurs in
-# about a third of normal sessions (clients disconnecting mid-read), so the model must weigh it.
-ERROR_WORDS = re.compile(r"exception|error|fail|interrupt|timed out", re.IGNORECASE)
 
 META_COLUMNS = ["BlockId", "Label", "Split", "EvalAnomalyType", "SequenceHash"]
 
@@ -32,65 +27,6 @@ def open_text(path, mode: str = "r"):
     if path.suffix == ".gz":
         return gzip.open(path, mode + "t", encoding="utf-8", newline="")
     return open(path, mode, encoding="utf-8", newline="")
-
-
-def load_templates(path: Path) -> tuple[list[str], set[str]]:
-    """Returns event IDs in numeric order (E1..E29) and the subset whose text reports a problem."""
-    with open_text(path) as f:
-        rows = list(csv.DictReader(f))
-    event_ids = sorted((r["EventId"].strip() for r in rows), key=lambda e: int(e[1:]))
-    error_ids = {r["EventId"].strip() for r in rows if ERROR_WORDS.search(r["EventTemplate"])}
-    return event_ids, error_ids
-
-
-def stamp_to_seconds(stamp: str) -> int:
-    """'yymmddHHMMSS' -> epoch seconds (exact across month and year boundaries)."""
-    yy, mo, dd, hh, mi, ss = (int(stamp[i:i + 2]) for i in range(0, 12, 2))
-    return timegm((2000 + yy, mo, dd, hh, mi, ss, 0, 0, 0))
-
-
-def feature_names(event_ids: list[str], has_intervals: bool) -> list[str]:
-    names = [f"f_cnt_{e}" for e in event_ids]
-    names += ["f_num_events", "f_num_unique_events", "f_duration_sec"]
-    if has_intervals:
-        names += ["f_max_gap_sec", "f_mean_gap_sec"]
-    names += [
-        "f_inv_unfinished_receives",     # E5 - (E9 + E6)
-        "f_inv_unrecorded_receives",     # E5 - E26
-        "f_inv_undeleted_invalidations", # E23 - E21
-        "f_missing_completion",          # no E9 and no E6
-        "f_missing_namenode_record",     # no E26
-        "f_num_error_events",
-        "f_ends_in_error",
-    ]
-    return names
-
-
-def extract(row: dict, event_ids: list[str], error_ids: set[str], has_intervals: bool) -> list:
-    """One session -> one feature vector."""
-    seq = row["EventSequence"].split()
-    counts = Counter(seq)
-    c = lambda e: counts.get(e, 0)
-
-    values = [c(e) for e in event_ids]
-    values += [len(seq), len(counts),
-               stamp_to_seconds(row["LastTimestamp"]) - stamp_to_seconds(row["FirstTimestamp"])]
-    if has_intervals:
-        gaps = [int(g) for g in row["TimeIntervals"].split()]
-        values += [max(gaps) if gaps else 0, round(sum(gaps) / len(gaps), 3) if gaps else 0]
-
-    # HDFS block-lifecycle invariants. Each holds in >= 99.7% of normal sessions in the training
-    # window (checked before modelling), so a non-zero residual means a lifecycle step went missing.
-    values += [
-        c("E5") - (c("E9") + c("E6")),  # every "Receiving block" should end in a "Received block"
-        c("E5") - c("E26"),             # every received replica should be recorded by the NameNode
-        c("E23") - c("E21"),            # every replica marked invalid should actually be deleted
-        int(c("E9") + c("E6") == 0),
-        int(c("E26") == 0),
-        sum(counts[e] for e in error_ids if e in counts),
-        int(bool(seq) and seq[-1] in error_ids),
-    ]
-    return values
 
 
 def load_types(reference: Path) -> dict[str, str]:
