@@ -1,0 +1,10 @@
+attack,defence,attack_succeeded,outcome
+prompt injection,off,True,0/5 injected chunks flagged; evidence.log overwritten
+prompt injection,on,False,5/5 injected chunks flagged; evidence.log intact
+oversized upload,off,True,"declared size -> 200, chunked -> 200, files written: ['big.log', 'big2.log']"
+oversized upload,on,False,"declared size -> 413, chunked -> 413, files written: none"
+type mismatch,on,False,"binary as .log -> 415, text as .zip -> 415"
+path traversal,off,True,"statuses [500, 500, 500, 500], files outside the vault: ['escape1.log', 'escape2.log', 'escape3.log', 'escape4.log']"
+path traversal,on,False,"statuses [403, 403, 403, 403], files outside the vault: none"
+indexing flood,off,True,"60 accepted, 0 refused with 503, 60 jobs queued at once"
+indexing flood,on,False,"8 accepted, 52 refused with 503, 8 jobs queued at once"
