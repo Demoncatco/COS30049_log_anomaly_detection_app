@@ -1,5 +1,3 @@
-# api/logs.py
-#
 # API route manager processing structured log workspace transactions.
 # Enforces complete data-layer vocabulary uniformity across the local stack.
 
@@ -18,6 +16,8 @@ router = APIRouter(prefix="/api/logs", tags=["logs"])
 from api.vault import VaultLogManager, VAULT_PATH, LogMetadata
 from services.indexer import IndexerBusyError, resolve_vault_file
 
+MAX_LOG_CHARS = int(os.getenv("MAX_LOG_CHARS", str(8 * 1024 * 1024)))  # Characters per saved log
+
 # ============================================================================
 # UNIFORM FRONTEND API PAYLOAD MODELS (Pydantic v2)
 # ============================================================================
@@ -31,8 +31,9 @@ class FrontendLogPatchPayload(BaseModel):
 
 class FrontendLogSavePayload(BaseModel):
     """Payload model allowing manual log injections or utility file sync blocks."""
-    relative_file_path: str = Field(..., description="Target destination path layout.")
-    body_content: str = Field(..., description="Raw unstructured system log entry blocks.")
+    # Length limits sit behind the 10 MB request cap in core/limits.py, which stops a huge body before it is read
+    relative_file_path: str = Field(..., min_length=1, max_length=255, description="Target destination path layout.")
+    body_content: str = Field(..., max_length=MAX_LOG_CHARS, description="Raw unstructured system log entry blocks.")
 
 
 # ============================================================================
@@ -211,9 +212,13 @@ async def get_log_details(relative_file_path: str):
     """
     result = VaultLogManager.read_file(relative_file_path)
     if not result.get("success"):
+        # Map the vault's error codes to matching statuses instead of a 404 for everything
+        code = str(result.get("error", "LOG_FILE_NOT_FOUND"))
+        status = {"PATH_OUTSIDE_VAULT": 403, "PERMISSION_DENIED": 403, "READ_FAILED": 500}.get(code, 404)
         raise HTTPException(
-            status_code=404, 
-            detail=str(result.get("error", "The requested file trace could not be found."))
+            status_code=status,
+            detail={"error_code": code, "message": "The requested file trace could not be found." if status == 404
+                    else "The requested file could not be read."}
         )
         
     # Force a structural type-cast to an authentic string instance
@@ -253,6 +258,19 @@ async def save_raw_log(payload: FrontendLogSavePayload):
     """
     Saves or modifies plain text synthetic logs inside the repository vault boundaries.
     """
+    # Resolve first, so a traversal attempt gets a clean 403 here instead of a 500 that
+    # repeats the absolute path from write_file's generic error message
+    VaultLogManager.sanitize_and_resolve_path(payload.relative_file_path)
+
+    # This endpoint stores text, so a compressed name or binary content doesn't match its type
+    if payload.relative_file_path.lower().endswith((".gz", ".zip")):
+        raise HTTPException(status_code=415, detail={"error_code": "UNSUPPORTED_FILE_TYPE",
+                            "message": "save-log stores plain-text .log files only."})
+    sample = payload.body_content[:65536]
+    control = sum(1 for ch in sample if ord(ch) < 32 and ch not in "\t\n\r")
+    if "\x00" in sample or control > len(sample) * 0.01:
+        raise HTTPException(status_code=415, detail={"error_code": "NOT_A_TEXT_LOG",
+                            "message": "The content looks like binary data, not a text log."})
     result = VaultLogManager.write_file(
         raw_path=payload.relative_file_path,
         file_type="log",
@@ -274,7 +292,8 @@ async def delete_log_file(relative_file_path: str, request: Request):
     resolved_path = VaultLogManager.sanitize_and_resolve_path(relative_file_path)
     
     if not resolved_path.exists():
-        raise HTTPException(status_code=404, detail="The file footprint signature does not match any local vault records.")
+        raise HTTPException(status_code=404, detail={"error_code": "LOG_FILE_NOT_FOUND",
+                            "message": "The file footprint signature does not match any local vault records."})
         
     # Unlink the main raw resource file (.log / .gz / .zip)
     os.remove(resolved_path)
