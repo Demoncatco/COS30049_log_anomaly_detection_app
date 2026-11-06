@@ -29,7 +29,7 @@ class LLMConfig(BaseModel):
     # nomic-embed-text needs these prefixes or retrieval quality drops; use "" for other models
     embed_document_prefix: str = "search_document: "
     embed_query_prefix: str = "search_query: "
-    router_n_ctx: int = 1024
+    router_n_ctx: int = 2048          # Six-tool menu plus history and tool memos needs ~900 prompt tokens and 384 for the reply
     n_ctx: int = 4096
     n_threads: int = 4
     n_threads_batch: int = 4
