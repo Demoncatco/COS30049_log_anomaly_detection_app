@@ -27,6 +27,7 @@ from api.logs import router as logs_router
 from api.events import router as events_router
 from api.events import start_vault_watcher, stop_vault_watcher
 from api.analysis import router as analysis_router
+from core.limits import BodySizeLimitMiddleware
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("API")
@@ -238,6 +239,9 @@ app = FastAPI(
 
 # Attach the centralized exception router
 register_error_handlers(app)
+
+# Refuse oversized request bodies before they are read into memory (see core/limits.py)
+app.add_middleware(BodySizeLimitMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
