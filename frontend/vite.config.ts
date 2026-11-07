@@ -1,3 +1,8 @@
+// vite.config.ts
+//
+// Modern ESM Vite Configuration Engine.
+// Handles hardware-accelerated proxy tunneling, aliasing, and security headers.
+
 import path from "node:path"
 import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
@@ -11,7 +16,7 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      // Modern ESM replacement for __dirname
+      // Modern ESM replacement for legacy Node __dirname paths
       "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
@@ -20,14 +25,18 @@ export default defineConfig({
     // Strict Host checking to protect against DNS Rebinding attacks
     allowedHosts: true, 
     proxy: {
+      // 1. Channel standard REST endpoints and stream layers safely to the backend
       '/api': {
-        // Force the strict loopback address instead of 'localhost'
         target: 'http://127.0.0.1:8000',
         changeOrigin: true,
-        // Kept false for local unsigned development certificates
+        secure: false, // Disables verification checks on unsigned local dev certificates
+        ws: true,      // Ensures seamless protocol handshakes if moving to WebSockets later
+      },
+      // 2. Clear out the persistent health check timeouts by catching the root path rule
+      '/health': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
         secure: false,
-        // Prevent backend routing bugs by keeping the request headers clean
-        ws: true,
       }
     }
   },

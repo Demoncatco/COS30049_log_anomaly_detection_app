@@ -7,8 +7,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 
-// Utilize a clean Vite proxy safely
-const STREAM_API_URL = '/api/chat/stream';
+// Point directly to the central gateway API server url
+const STREAM_API_URL = 'http://127.0.0.1:8000/api/chat/stream';
 
 export interface ChatMessage {
   id: string;
@@ -17,6 +17,7 @@ export interface ChatMessage {
   modelSource?: string;
 }
 
+// Generates a unique tracking key for user messages and assistant reply cards
 const createId = (): string =>
   typeof crypto !== 'undefined' && crypto.randomUUID
     ? crypto.randomUUID()
@@ -27,6 +28,7 @@ export function useChatStream() {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const abortControllerRef = useRef<AbortController | null>(null);
 
+  // Clean up open network lines immediately if the user leaves the page mid-generation
   useEffect(() => {
     return () => {
       if (abortControllerRef.current) {
@@ -35,6 +37,7 @@ export function useChatStream() {
     };
   }, []);
 
+  // Stops active AI text generation safely if the user clicks the "Stop" button
   const abortGeneration = () => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
@@ -52,10 +55,12 @@ export function useChatStream() {
     }
   };
 
+  // Submits the prompt to the backend and loops over the incoming live token stream
   const sendMessage = async (userMessage: string) => {
     const query = userMessage.trim();
     if (!query) return;
 
+    // Halt any leftover active stream processes before launching a new one
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
@@ -66,31 +71,33 @@ export function useChatStream() {
     const userMessageId = createId();
     let currentAssistantId = createId();
 
+    // Optimistically push the user's prompt text and an empty initial response card into the chat log
     setChatHistory((prev) => [
       ...prev,
       { id: userMessageId, role: 'user', content: query },
-      { id: currentAssistantId, role: 'assistant', content: '', modelSource: 'ROUTER' }
+      { id: currentAssistantId, role: 'assistant', content: '', modelSource: 'router' }
     ]);
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
     let renderReceived = false;
-    let activeSourceState = 'ROUTER';
+    let activeSourceState = 'router';
 
-    // Definitions with clean fallbacks:
-    const activeTemp = parseFloat(localStorage.getItem('sf_temp') || '0.3');
+    // Retrieve settings stored by the configuration dashboards with clean local defaults
+    const activeTemp = parseFloat(localStorage.getItem('sf_temp') || '0.0');
     const activeMaxTokens = parseInt(localStorage.getItem('sf_max_tokens') || '512');
     const activeTopP = parseFloat(localStorage.getItem('sf_topp') || '0.9');
 
-    // Filter out uninitialized or empty token rows from history (before Pydantic)
+    // Filter out uninitialized, system message or empty chat text rows before passing to FastAPI/Pydantic
     const sanitizedHistory = chatHistory.length > 0 
       ? chatHistory
-          .filter(msg => msg.content && msg.content.trim() !== '')
+          .filter(msg => msg.content && msg.content.trim() !== '' && msg.role !== 'error')
           .map(msg => ({ role: msg.role, content: msg.content }))
       : [];
 
     try {
+      // Connect to the backend text stream emitter
       await fetchEventSource(STREAM_API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -102,7 +109,7 @@ export function useChatStream() {
           top_p: activeTopP
         }),
         signal: controller.signal,
-        openWhenHidden: true,
+        openWhenHidden: true, // Prevents tab suspension from killing the stream background thread
         
         async onopen(response) {
           if (response.ok && response.headers.get('content-type')?.includes('text/event-stream')) {
@@ -118,19 +125,19 @@ export function useChatStream() {
             throw new Error('Local inference engine collapsed during generation loop.');
           }
 
-          // Split the raw string by the first colon to isolate the unencoded model source header
+          // Split off the source header prefix (e.g. "router:" or "parser:") from the raw content
           const separatorIndex = ev.data.indexOf(':');
           if (separatorIndex === -1) return;
 
           const modelSource = ev.data.substring(0, separatorIndex);
           const rawTextChunk = ev.data.substring(separatorIndex + 1);
 
-          // Safely decode ONLY the textual delta chunk to prevent nested JSON corruption
+          // Safely reverse the backend's quote() encryption to restore special characters cleanly
           let textChunk = '';
           try {
             textChunk = decodeURIComponent(rawTextChunk);
           } catch (e) {
-            textChunk = rawTextChunk; // Fallback text layout string on parsing error
+            textChunk = rawTextChunk; // Fallback to raw string text if decoding fails
           }
 
           if (!renderReceived) {
@@ -138,25 +145,22 @@ export function useChatStream() {
             renderReceived = true;
           }
 
-          if (textChunk.includes('Synthesizing analysis response text')) {
-            return;
-          }
-
-          // Process the transitional engine swap context without dropping tokens
+          // Handle the transition when the server hands execution from one model agent to another
           if (modelSource !== activeSourceState) {
             activeSourceState = modelSource;
             
             const freshBlockId = createId();
             currentAssistantId = freshBlockId; 
 
+            // Spawn a fresh separate visual block chat bubble to show the new agent taking over
             setChatHistory((prev) => [
               ...prev,
               { id: freshBlockId, role: 'assistant', content: textChunk, modelSource: modelSource }
             ]);
-            return;
+            return; // Safe transition complete, text token successfully written
           }
 
-          // Append additional text chunks smoothly into the active container block
+          // Smoothly append any new incoming text tokens to the end of the active assistant chat block
           setChatHistory((currentHistory) =>
             currentHistory.map((msg) => {
               if (msg.id === currentAssistantId) {
@@ -179,13 +183,14 @@ export function useChatStream() {
           if (controller.signal.aborted) return;
           setIsLoading(false);
           abortControllerRef.current = null;
-          throw err; 
+          throw err; // Push error logic down into our primary catch section below
         }
       });
     } catch (error) {
       if (controller.signal.aborted) return;
       console.error('Streaming connection track failed:', error);
       
+      // Clean up the history page state and append a clean descriptive error bubble 
       setChatHistory((prev) => [
         ...prev.filter((msg) => msg.id !== currentAssistantId || (msg.content && msg.content.trim() !== '')),
         {

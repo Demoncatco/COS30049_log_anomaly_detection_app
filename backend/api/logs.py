@@ -16,7 +16,8 @@ router = APIRouter(prefix="/api/logs", tags=["logs"])
 from api.vault import VaultLogManager, VAULT_PATH, LogMetadata
 from services.indexer import IndexerBusyError, resolve_vault_file
 
-MAX_LOG_CHARS = int(os.getenv("MAX_LOG_CHARS", str(8 * 1024 * 1024)))  # Characters per saved log
+# Maximum string character count limit to match the new 50 MB allowance (same as limits.py)
+MAX_LOG_CHARS = int(os.getenv("MAX_LOG_CHARS", str(50 * 1024 * 1024))) # 50 MB characters
 
 # ============================================================================
 # UNIFORM FRONTEND API PAYLOAD MODELS (Pydantic v2)
@@ -166,8 +167,8 @@ async def list_all_logs():
     
     for root, _, files in os.walk(vault_path_str):
         for file_name in files:
-            # Only reveal primary targets to the UI (keep the sidecar .yaml sheets hidden)
-            if not file_name.endswith((".log", ".gz", ".zip")):
+            # Includes .csv extensions in the visible file scan tuple
+            if not file_name.endswith((".log", ".csv", ".gz", ".zip")):
                 continue
                 
             full_path_str = os.path.join(root, file_name)
@@ -180,7 +181,7 @@ async def list_all_logs():
 
             # Force clean default structures to satisfy type checker constraints
             metadata: Dict[str, Any] = result.get("metadata") or {}
-            body_content: str = str(result.get("bodyContent") or "")
+            body_content = str(result.get("bodyContent") or "")
 
             # Run the low-memory analysis parser pipeline to populate frontend lists
             parsed_structures = VaultLogManager.parse_log_payload_structures(body_content)
@@ -197,8 +198,8 @@ async def list_all_logs():
                 "relationships": metadata.get("_calculatedRelationships", {"totalConnections": 0, "indicators": []}),
                 
                 # Spliced content objects mapped directly to frontend dashboard charts
-                "unstructured_payload_sample": parsed_structures["unstructured_payload"][:4096],  # Strict clip guard for UI snappiness
-                "extracted_entries_sample": parsed_structures["extracted_entries"][:50]  # Cap list loops
+                "unstructured_payload_sample": parsed_structures["unstructured_payload"][:4096],
+                "extracted_entries_sample": parsed_structures["extracted_entries"][:50]
             })
 
     return {"success": True, "files": compiled_files}
@@ -256,24 +257,60 @@ async def patch_log_metadata(payload: FrontendLogPatchPayload):
 @router.post("/save-log")
 async def save_raw_log(payload: FrontendLogSavePayload):
     """
-    Saves or modifies plain text synthetic logs inside the repository vault boundaries.
+    Saves or modifies raw plain-text, CSV, or compressed archive logs inside the repository vault boundaries.
     """
-    # Resolve first, so a traversal attempt gets a clean 403 here instead of a 500 that
-    # repeats the absolute path from write_file's generic error message
-    VaultLogManager.sanitize_and_resolve_path(payload.relative_file_path)
+    # Resolve first, so a traversal attempt gets a clean 403 here instead of a 500
+    resolved_path = VaultLogManager.sanitize_and_resolve_path(payload.relative_file_path)
 
-    # This endpoint stores text, so a compressed name or binary content doesn't match its type
-    if payload.relative_file_path.lower().endswith((".gz", ".zip")):
-        raise HTTPException(status_code=415, detail={"error_code": "UNSUPPORTED_FILE_TYPE",
-                            "message": "save-log stores plain-text .log files only."})
+    # Clean the path reference casing to check extension categories accurately
+    lower_path = payload.relative_file_path.lower()
+    
+    # Use 'in' operators to guarantee that dual extensions (.csv.gz) trigger 
+    # the binary Base64 pathway perfectly regardless of trailing text or casing
+    is_compressed = ".gz" in lower_path or ".zip" in lower_path
+
+    if is_compressed:
+        # Base64 decoding logic remains exactly identical...
+        try:
+            base64_data = payload.body_content
+            # Cleanly catch and separate any unstripped front-end Data-URI strings
+            if "," in base64_data:
+                base64_data = base64_data.split(",")[1]
+                
+            binary_buffer = base64.b64decode(base64_data)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail={
+                "error_code": "MALFORMED_BINARY_PAYLOAD",
+                "message": f"Compressed transmission payload is not a valid Base64 string: {str(exc)}"
+            })
+
+        try:
+            with open(resolved_path, "wb") as binary_output_writer:
+                binary_output_writer.write(binary_buffer)
+            VaultLogManager._restrict(resolved_path) # Force owner-only execution rules
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail={"error_code": "WRITE_FAILED", "message": str(exc)})
+
+        # Initialize a baseline sidecar metadata tracker object to register the archive asset
+        result = VaultLogManager.read_file(payload.relative_file_path)
+        return {"success": True, "filePath": str(resolved_path), "uuid": result.get("uuid", f"log-{os.urandom(4).hex()}")}
+
+    # Plain-text logs and standard CSV file ingestion tracks
     sample = payload.body_content[:65536]
     control = sum(1 for ch in sample if ord(ch) < 32 and ch not in "\t\n\r")
+    
     if "\x00" in sample or control > len(sample) * 0.01:
-        raise HTTPException(status_code=415, detail={"error_code": "NOT_A_TEXT_LOG",
-                            "message": "The content looks like binary data, not a text log."})
+        raise HTTPException(status_code=415, detail={
+            "error_code": "NOT_A_TEXT_LOG",
+            "message": "The content looks like binary data, not a plain text log file."
+        })
+
+    # Detect if the target file name is a standalone spreadsheet CSV node layout
+    target_file_type = "csv" if lower_path.endswith(".csv") else "log"
+
     result = VaultLogManager.write_file(
         raw_path=payload.relative_file_path,
-        file_type="log",
+        file_type=target_file_type, # Maps format type dynamically down to the storage manager
         attributes={},
         body_content=payload.body_content
     )
@@ -311,14 +348,35 @@ async def delete_log_file(relative_file_path: str, request: Request):
     indexer = getattr(request.app.state, "indexer", None)
     store = getattr(request.app.state, "vector_store", None)
     detector = getattr(request.app.state, "detector", None)
+    
     if detector is not None:
-        detector.forget(indexed_path)  # Drops the in-memory result; the hash-keyed cache can't be reused for new content
-    if indexer is not None:
-        vectors_removed = await indexer.remove(indexed_path)
-    elif store is not None:
-        vectors_removed = await anyio.to_thread.run_sync(store.delete_by_file, indexed_path)
+        # Wrap the detector cache eviction loop in a protective try-except wrapper.
+        # This allows .csv files (which never entered the ML memory pool) to exit silently.
+        try:
+            detector.forget(indexed_path)
+        except Exception as cache_exc:
+            logger.debug(f"Bypassed detection pool clear for raw path target: {cache_exc}")
+    
+    # Wrap both the indexer and direct vector database removal tasks in a safe boundary.
+    # This prevents the indexer's rigid file extension type checks from triggering a 500 error code.
+    try:
+        if indexer is not None:
+            vectors_removed = await indexer.remove(indexed_path)
+        elif store is not None:
+            vectors_removed = await anyio.to_thread.run_sync(store.delete_by_file, indexed_path)
+    except Exception as indexer_exc:
+        logger.info(f"Bypassed vector database purge loop for non-indexable file format: {indexer_exc}")
 
-    logger.info(f"Cleanly unlinked raw log and tracking sidecars for: {relative_file_path}")
+    # Synchronously delete the primary raw resource file (.log / .csv / .gz / .zip) from disk
+    if resolved_path.exists():
+        os.remove(resolved_path)
+
+    # Clean up the adjacent sidecar tracking sheets synchronously to prevent dead nodes
+    meta_path = resolved_path.with_suffix(".yaml")
+    if meta_path.exists():
+        os.remove(meta_path)
+
+    logger.info(f"Cleanly unlinked raw file and tracking sidecars for: {relative_file_path}")
     return {"success": True, "message": "Successfully unlinked secure workspace record trace.",
             "vectors_removed": vectors_removed}
 

@@ -1,57 +1,120 @@
+// src/pages/ChatPage.tsx
+//
+// Conversational AI Assistant Inspection Panel.
+// Integrates live multi-agent token stream connections with scoped workspace context selections.
+
 import { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
-import { Bot, Send, Square } from 'lucide-react'
+import { Bot } from 'lucide-react'
 // Standardize layout structures and custom controls from the central registry
 import { TabPanel } from '../components/layout/TabPanel'
-import { DropdownMenu, Button, AlertCard, CodeBlock } from '../components/ui'
+import { DropdownMenu, Button, AlertCard, CodeBlock, ChatInputBar } from '../components/ui'
 import { useChatStream } from '../hooks/useChatStream'
 import { searchSessions } from '../services/api'
-import type { SessionSummary } from '../lib/types'
+import type { QueueItem } from '../lib/types'
 
 interface ChatPageProps {
   refreshSignal: number
 }
 
 export default function ChatPage({ refreshSignal }: ChatPageProps) {
+  // Pull real-time context streaming hook vectors
   const { chatHistory: messages, isLoading: isSending, sendMessage, abortGeneration, clearHistory } = useChatStream()
   const [inputVal, setInputVal] = useState('')
-  const [sessions, setSessions] = useState<SessionSummary[]>([])
+  const [sessions, setSessions] = useState<QueueItem[]>([])
   const [scopeId, setScopeId] = useState('all')
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
-  // Fetch updated sessions to track which data points remain available to talk about
+  // Fetch updated log files catalog to track which data blocks remain available for conversation
   useEffect(() => {
-    searchSessions('').then((list) => {
+    searchSessions().then((list) => {
       setSessions(list)
-      setScopeId((current) => (current === 'all' || list.some((s) => s.id === current) ? current : 'all'))
+      // Match target paths using file_path/relative_file_path
+      setScopeId((current) => {
+        const matchesExist = list.some((s) => {
+          const pathKey = s.file_path || (s as any).relative_file_path || '';
+          return pathKey === current;
+        });
+        return current === 'all' || matchesExist ? current : 'all';
+      })
     })
   }, [refreshSignal])
 
-  // Keep the focus scrolling forward naturally whenever new text streaming chunks arrive
+  // Keep the viewport layout scrolled forward naturally whenever new text streaming chunks arrive
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
 
-  const scopeOptions = [{ value: 'all', label: 'All logs' }, ...sessions.map((s) => ({ value: s.id, label: s.displayName }))]
+  // Map real file data items into clean layout parameter configurations for DropdownMenu
+  const scopeOptions = [
+    { value: 'all', label: 'All logs context' },
+    ...sessions
+      .filter((s) => !!(s as any).uuid) // Only expose successfully registered files
+      .map((s) => {
+        const targetPath = s.file_path || (s as any).relative_file_path || '';
+        const nameLabel = (s as any).file_name || targetPath.split('/').pop() || 'Log Target';
+        return { value: targetPath, label: nameLabel };
+      })
+  ]
+
+  const handleInputChange = (value: string) => {
+    // Intercept inline text patterns to inject explicit macro templates instantly
+    if (value === '/list') {
+      setInputVal('List all processing session blocks discovered in this log target.')
+      return
+    }
+    if (value === '/anomalies') {
+      setInputVal('Show me the high-priority anomaly findings and critical log alerts.')
+      return
+    }
+    if (value === '/clear') {
+      setInputVal('Confirm everything looks clear or if there are suspect security events.')
+      return
+    }
+    setInputVal(value)
+  }
 
   const handleSend = () => {
     const text = inputVal.trim()
     if (!text || isSending) return
-    const scoped = sessions.find((s) => s.id === scopeId)
-    sendMessage(scoped ? `[About ${scoped.displayName}] ${text}` : text)
+    
+    // Find the chosen path file signature inside our workspace collections
+    const scoped = sessions.find((s) => {
+      const pathKey = s.file_path || (s as any).relative_file_path || '';
+      return pathKey === scopeId;
+    })
+    
+    if (scoped) {
+      const targetPath = scoped.file_path || (scoped as any).relative_file_path || '';
+      const displayName = (scoped as any).file_name || targetPath.split('/').pop() || 'Log Target';
+      
+      // Pre-selection of tools and pre-fill of arguments for routing model
+      // Forces the router reasoning trace to anchor parameters explicitly to the required keys
+      const systemContextPrefix = 
+        `[INSTRUCTION: TARGET_WORKSPACE_CONTEXT]\n` +
+        `- target_tool_parameter: relative_file_path\n` +
+        `- relative_file_path: "${targetPath}"\n` +
+        `- file_display_name: "${displayName}"\n` +
+        `[USER PROMPT]: ${text}`;
+        
+      sendMessage(systemContextPrefix)
+    } else {
+      // General broad questions use standard system prompt pathways
+      sendMessage(text)
+    }
+    
     setInputVal('')
   }
 
   return (
-    // TabPanel grants immediate scroll isolation boundaries (protecting active streaming sockets)
+    // TabPanel grants immediate scroll isolation boundaries protecting long-running socket lines
     <TabPanel className="flex h-full flex-col p-0" isFluid={true}>
       
-      {/* Top filter and configuration navbar area */}
+      {/* Top filter and configuration navbar control bar area */}
       <div className="flex shrink-0 items-center gap-4 border-b border-stroke px-10 pb-5 pt-10 select-none">
         <span className="text-[24px] text-txt-muted font-semibold">Ask about</span>
         
-        {/* Input selector with custom parameter DropdownMenu
-            TODO: Use this to add tool call pre-filling! */}
+        {/* Selector panel allows anchoring prompts to a standalone repository track */}
         <div className="w-[320px]">
           <DropdownMenu
             options={scopeOptions}
@@ -80,7 +143,7 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
             <Bot className="h-16 w-16 text-txt-muted" strokeWidth={1.5} aria-hidden="true" />
             <p className="text-[32px] font-bold text-white tracking-tight">Ask Anomalous about your log files</p>
             <p className="max-w-[560px] text-[20px] text-txt-muted font-medium leading-relaxed">
-              Pick a session above to ask about one result, or leave it on "All logs" for a general question.
+              Pick a log target above to ask a scoped question, or leave it on "All logs context" for cross-repository inquiries.
             </p>
           </div>
         ) : (
@@ -88,7 +151,7 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
             {messages.map((msg) => {
               if (msg.role === 'assistant' && msg.content === '' && !isSending) return null
 
-              /* Structural diagnostic design alert cards */
+              {/* Render clear diagnostic error alert cards */}
               if (msg.role === 'error') {
                 return (
                   <AlertCard key={msg.id} variant="error" className="design-alert-row-error p-4">
@@ -109,8 +172,16 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
               }
 
               return (
-                <div key={msg.id} className="rounded-[16px] bg-surface-card p-5 text-[18px] leading-relaxed text-white font-medium">
-                  {/* Safely inject streaming Markdown blocks alongside the native code primitives */}
+                <div key={msg.id} className="rounded-[16px] bg-surface-card p-5 text-[18px] leading-relaxed text-white font-medium shadow-xs">
+                  
+                  {/* Visual model source indicator chips (router vs parser tags) */}
+                  {msg.modelSource && (
+                    <div className="mb-3 text-xs font-mono font-bold tracking-wider text-txt-muted uppercase">
+                      ⚡ Agent Core: {msg.modelSource}
+                    </div>
+                  )}
+
+                  {/* Safely inject streaming Markdown blocks alongside native CodeBlock primitives */}
                   <ReactMarkdown
                     components={{
                       pre: ({ children }) => <div className="my-3 w-full overflow-hidden rounded-lg">{children}</div>,
@@ -130,9 +201,9 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
                           </code>
                         )
                       },
-                      ul: ({ children }) => <ul className="my-2 list-disc space-y-1.5 pl-6">{children}</ul>,
-                      ol: ({ children }) => <ol className="my-2 list-decimal space-y-1.5 pl-6">{children}</ol>,
-                      p: ({ children }) => <p className="mb-2.5 last:mb-0 leading-relaxed">{children}</p>,
+                      ul: ({ children }) => <ul className="my-2 list-disc space-y-1.5 pl-6 text-white/90">{children}</ul>,
+                      ol: ({ children }) => <ol className="my-2 list-decimal space-y-1.5 pl-6 text-white/90">{children}</ol>,
+                      p: ({ children }) => <p className="mb-2.5 last:mb-0 leading-relaxed text-white/90">{children}</p>,
                       strong: ({ children }) => <strong className="font-bold text-white tracking-wide">{children}</strong>,
                     }}
                   >
@@ -144,8 +215,8 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
 
             {isSending && (
               <p className="flex items-center gap-2.5 text-[18px] text-txt-muted font-medium select-none">
-                <Bot className="h-5 w-5 animate-pulse-subtle text-accent" aria-hidden="true" />
-                <span>Thinking...</span>
+                <Bot className="h-5 w-5 className='animate-pulse' text-emerald-400" aria-hidden="true" />
+                <span className="animate-pulse">Thinking...</span>
               </p>
             )}
             <div ref={messagesEndRef} />
@@ -153,58 +224,20 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
         )}
       </div>
 
-      {/* Input message dispatch submission layer */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          handleSend()
-        }}
-        className="shrink-0 px-10 pb-6 pt-4"
-      >
-        <div className="mx-auto flex max-w-[900px] items-end gap-3 rounded-[16px] border border-stroke bg-surface-card p-3 focus-within:ring-2 focus-within:ring-stroke/20">
-          <label htmlFor="chat-input" className="sr-only">
-            Message
-          </label>
-          <textarea
-            id="chat-input"
+      {/* Listens for active slash shorthand pre-fills */}
+      <div className="shrink-0 px-10 pb-6 pt-4">
+        <div className="mx-auto max-w-[900px]">
+          <ChatInputBar 
             value={inputVal}
-            onChange={(e) => setInputVal(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault()
-                handleSend()
-              }
-            }}
-            placeholder={isSending ? 'Waiting for the answer...' : 'Ask about your log files...'}
-            disabled={isSending}
-            rows={1}
-            className="max-h-40 min-h-[52px] flex-1 resize-none bg-transparent p-2 text-[20px] text-white placeholder:text-txt-muted focus:outline-none disabled:opacity-60 font-sans tracking-wide leading-relaxed"
+            onChange={handleInputChange}
+            onSend={handleSend}
+            isProcessing={isSending}
+            onAbort={abortGeneration}
+            placeholder={isSending ? 'Generating real-time agent diagnostics response...' : 'Type /list, /anomalies, or ask a question...'}
           />
-          
-          {/* Universal custom buttons with smooth tap scale responses */}
-          {isSending ? (
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={abortGeneration}
-              aria-label="Stop the answer text stream generation loop"
-              className="flex h-[52px] w-[52px] items-center justify-center p-0 rounded-[12px] shrink-0 bg-[var(--status-error-bg)] border border-[var(--status-error-line)]"
-            >
-              <Square className="h-5 w-5 fill-current text-[var(--status-error-icon)]" aria-hidden="true" />
-            </Button>
-          ) : (
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={!inputVal.trim()}
-              aria-label="Send prompt message stream"
-              className="flex h-[52px] w-[52px] items-center justify-center p-0 rounded-[12px] shrink-0"
-            >
-              <Send className="h-5 w-5 text-surface" aria-hidden="true" />
-            </Button>
-          )}
         </div>
-      </form>
+      </div>
+    
     </TabPanel>
   )
 }

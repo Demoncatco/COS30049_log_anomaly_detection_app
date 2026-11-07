@@ -104,14 +104,16 @@ class VaultLogManager:
         clean = re.sub(r'^(read|write|open|get|file target:)\s+', '', raw_path, flags=re.IGNORECASE)
         clean = re.sub(r'\s*\([^)]*\).*$', '', clean).strip("'\" ")
         clean = clean.replace("\\", "/")
-        
+
         if clean.endswith(".log.log"):
             clean = clean[:-4]
-        if not clean.lower().endswith(".log") and not clean.lower().endswith((".gz", ".zip")):
+
+        # Include all compound variations in the safe format check filters
+        if not clean.lower().endswith((".log", ".csv", ".gz", ".zip", ".csv.gz")):
             clean += ".log"
 
         resolved_path = (VAULT_PATH / clean).resolve()
-        
+
         if SAFETY_SANDBOX_BOUNDS:
             if not resolved_path.is_relative_to(VAULT_PATH):
                 raise SecuritySandboxViolation(f"Containment violation: Target route {resolved_path} escapes vault bounds!")
