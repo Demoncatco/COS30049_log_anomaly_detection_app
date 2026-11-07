@@ -218,9 +218,9 @@ export default function ResultsPage({ relativeFilePath, blockId, onBack, onDelet
   // ---- 📊 PREMIUM FULL-WIDTH EMPTY LANDING STATE ----
   if (!relativeFilePath) {
     // Calculate metric parameters on-the-fly from the core database collection array
-    const verifiedReady = allFiles.filter(f => !!(f as any).uuid).length
+    const verifiedReady = allFiles.filter(f => !!f.uuid).length
     const totalLines = allFiles.reduce((acc, curr) => acc + (curr.lines_read || 0), 0)
-    const suspectFiles = allFiles.filter(f => (f as any).is_anomaly_suspect === true || ((f as any).security_alerts?.length > 0)).length
+    const suspectFiles = allFiles.filter(f => f.is_anomaly_suspect === true || ((f.security_alerts?.length ?? 0) > 0)).length
 
     return (
       <TabPanel className="h-full overflow-y-auto px-4 sm:px-10 pb-12 pt-8 sm:pt-12" isFluid={true}>
@@ -250,15 +250,15 @@ export default function ResultsPage({ relativeFilePath, blockId, onBack, onDelet
 
               {allFiles
                 .filter((item) => {
-                  if (!(item as any).uuid) return false // Enforce strict indexed-only view boundary parameters
-                  const name = ((item as any).file_name || item.file_path || '').toLowerCase()
+                  if (!item.uuid) return false // Enforce strict indexed-only view boundary parameters
+                  const name = (item.file_name || item.file_path || '').toLowerCase()
                   return name.includes(searchQuery.toLowerCase())
                 })
                 .map((s, idx) => {
-                  const targetPath = s.file_path || (s as any).relative_file_path || ''
-                  const displayName = (s as any).file_name || targetPath.split('/').pop() || 'Log Target'
-                  const isSuspect = (s as any).is_anomaly_suspect === true || ((s as any).security_alerts?.length > 0)
-                  const alertsCount = (s as any).security_alerts?.length || 0
+                  const targetPath = s.file_path || s.relative_file_path || ''
+                  const displayName = s.file_name || targetPath.split('/').pop() || 'Log Target'
+                  const isSuspect = s.is_anomaly_suspect === true || ((s.security_alerts?.length ?? 0) > 0)
+                  const alertsCount = s.security_alerts?.length || 0
 
                   return (
                     <ClickableCard
@@ -280,7 +280,7 @@ export default function ResultsPage({ relativeFilePath, blockId, onBack, onDelet
                   )
                 })}
 
-              {allFiles.filter(f => !!(f as any).uuid).length === 0 && (
+              {allFiles.filter(f => !!f.uuid).length === 0 && (
                 <div className="p-10 border border-dashed border-stroke rounded-xl text-center">
                   <p className="text-[18px] text-txt-muted">No files are indexed yet. Visit the Upload page to stage data arrays.</p>
                 </div>

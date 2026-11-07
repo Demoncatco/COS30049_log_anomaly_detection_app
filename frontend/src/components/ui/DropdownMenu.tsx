@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { ChevronDown, Check } from 'lucide-react'
 import { cn } from '../../lib/utils'
 

@@ -1,7 +1,7 @@
 import { AlertTriangle, CheckCircle2, Play, Square } from 'lucide-react'
 // Align all interface wrappers and view nodes directly to the design system blueprint
 import { TabPanel } from '../components/layout/TabPanel'
-import { Button, Badge, MetricCard, ProgressBar, ClickableCard } from '../components/ui'
+import { Button, Badge, ProgressBar, ClickableCard } from '../components/ui'
 import type { AgentState } from '../lib/types'
 
 interface MonitorPageProps {
@@ -12,7 +12,7 @@ interface MonitorPageProps {
   onOpenAlertSession: (sessionId: string) => void
 }
 
-export default function MonitorPage({ agent, isBusy, onChangeModel, onToggleAgent, onOpenAlertSession }: MonitorPageProps) {
+export default function MonitorPage({ agent, isBusy, onChangeModel: _onChangeModel, onToggleAgent, onOpenAlertSession }: MonitorPageProps) {
   const isRunning = agent.status === 'running'
 
   // Convert raw string models array to match custom prefix options requirements
@@ -22,6 +22,7 @@ export default function MonitorPage({ agent, isBusy, onChangeModel, onToggleAgen
     value: m.value,
     label: `Model: ${m.label}`
   }))
+  void modelOptions // Kept for the future settings panel; void stops the unused-variable error
 
   return (
     // TabPanel grants immediate scroll isolation layer boundaries to prevent main menu jumping

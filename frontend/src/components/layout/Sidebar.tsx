@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import { Share, Folder, Monitor, MessageSquare, Lightbulb, Sun, Moon } from 'lucide-react'
-import { ShieldLogo, SpinningShieldLogo } from '../ui/BrandLogo'
+import { SpinningShieldLogo } from '../ui/BrandLogo'
 import { cn } from '../../lib/utils'
 
 export type PageId = 'upload' | 'results' | 'monitor' | 'chat'

@@ -16,6 +16,11 @@ export interface QueueItem {
   truncated: boolean;
   detail: string;
   updated_at: number;
+  // Sidecar metadata fields that /api/logs/files can include (see backend/api/vault.py LogMetadata)
+  file_name?: string;
+  relative_file_path?: string;
+  is_anomaly_suspect?: boolean;
+  security_alerts?: string[];
 }
 
 export interface SessionSummary {

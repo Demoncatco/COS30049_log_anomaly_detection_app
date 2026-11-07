@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react'
 // Import structural and atomic design system components from the core registry
 import { TabPanel } from '../components/layout/TabPanel'
-import { Dropzone, SearchBar, TaskQueue, TaskRow, ClickableCard, ProgressBar, ResizableSplitter, Badge } from '../components/ui'
+import { Dropzone, SearchBar, TaskQueue, TaskRow, ClickableCard, ProgressBar, ResizableSplitter } from '../components/ui'
 import { searchSessions, uploadLogFile } from '../services/api'
 import type { QueueItem } from '../lib/types'
 
