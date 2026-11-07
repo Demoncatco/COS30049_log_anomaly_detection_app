@@ -194,7 +194,9 @@ def test_path_traversal_filename(vault, tmp_path, monkeypatch, defence):
 
 class SlowEmbedder(KeywordEmbedder):
     async def embed_documents(self, texts):
-        await anyio.sleep(0.2)  # Stands in for a real embedding model on a CPU
+        # Stands in for a real embedding model on a CPU. Long enough that no job finishes during
+        # the 60-request burst, so the accepted count measures the cap rather than machine speed
+        await anyio.sleep(2.0)
         return await super().embed_documents(texts)
 
 
