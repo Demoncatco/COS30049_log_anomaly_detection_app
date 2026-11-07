@@ -90,7 +90,7 @@ def test_errors_do_not_reveal_server_paths(client, vault, monkeypatch):
 
     missing = client.get("/api/logs/file-details", params={"relative_file_path": "nope.log"})
     assert missing.status_code == 404 and str(vault) not in missing.text
-    assert missing.json()["detail"]["error_code"] == "LOG_FILE_NOT_FOUND"
+    assert missing.json()["error_code"] == "LOG_FILE_NOT_FOUND"
 
     monkeypatch.setattr(vault_module, "SAFETY_SANDBOX_BOUNDS", False)
     failed = VaultLogManager.write_file("../outside", "log", {}, "x")

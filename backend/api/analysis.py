@@ -23,8 +23,8 @@ class ErrorDetail(BaseModel):
     message: str
 
 
-class ErrorEnvelope(BaseModel):
-    detail: ErrorDetail
+class ErrorEnvelope(ErrorDetail):
+    """Every error response is this flat shape (see core/errors.py)."""
 
 
 class AnalyseRequest(BaseModel):
@@ -48,6 +48,8 @@ class AnalysisOverview(BaseModel):
     took_sec: float
     model_version: str
     top_flagged: List[SessionSummary] = Field(..., description="Up to 20 highest-scoring flagged sessions.")
+    score_bins: List[int] = Field(default_factory=list, description=(
+        "Session counts per anomaly-score band (0.0-0.1 up to 0.9-1.0), for the results histogram."))
 
     model_config = ConfigDict(json_schema_extra={"examples": [{
         "file_path": "hdfs_sample.log",
@@ -60,6 +62,7 @@ class AnalysisOverview(BaseModel):
             "cluster_name": "Started, then silent", "ngram_flag": True, "num_events": 2, "duration_sec": 0,
             "error_events": 0, "caveats": [], "first_line": 812, "last_line": 840,
         }],
+        "score_bins": [180, 6, 2, 1, 0, 1, 0, 1, 2, 7],
     }]})
 
 
@@ -124,10 +127,17 @@ async def run_analysis(payload: AnalyseRequest, request: Request):
         for s in flagged_sessions
     ]
 
+    # Ten 0.1-wide score bands over every session, so the frontend can draw the score
+    # distribution without paging through the whole session list
+    score_bins = [0] * 10
+    for s in analysis.sessions:
+        score_bins[min(int(s.score * 10), 9)] += 1
+
     return AnalysisOverview(
         **analysis.model_dump(exclude={"sessions", "file_hash", "analysed_at", "message", "malformed_lines"}),
         summary=summarise_file(analysis),
         top_flagged=summaries_list,
+        score_bins=score_bins,
     )
 
 
