@@ -22,6 +22,14 @@
   --color-accent: var(--color-accent-blue);
   --color-accent-fill: var(--color-accent-navy);
 
+  /* Session row and input colours (match the Figma design in both themes) */
+  --color-row-clear: var(--row-clear-bg);
+  --color-row-clear-line: var(--row-clear-line);
+  --color-row-flag: var(--row-flag-bg);
+  --color-row-flag-line: var(--row-flag-line);
+  --color-row-text: var(--row-text);
+  --color-input-line: var(--input-line);
+
   /* Reusable component layout extensions using unified tokens */
   --color-badge-success-bg: rgba(22, 82, 3, 0.2);
   --color-badge-warning-bg: rgba(245, 158, 11, 0.1);
@@ -76,32 +84,52 @@
 
     --color-accent-blue: #2581f2;   /* Active nav icons & focus rings */
     --color-accent-navy: #002b60;   /* Progress tracking element fills */
+
+    /* Green and red session rows from the Figma design */
+    --row-clear-bg: #165203;
+    --row-clear-line: #507d42;
+    --row-flag-bg: #520303;
+    --row-flag-line: #7d4242;
+    --row-text: #ffffff;
+
+    --input-line: transparent;      /* Figma search box has no outline in dark mode */
+    --text-placeholder: #bdbdbd;    /* Lighter than Figma's #777 so hints stay readable */
   }
 
+  /* Light mode: same layout and meaning as the dark Figma design, with colours checked for readable contrast */
   [data-theme="light"] {
-    --bg-surface: #f4f4f5;
-    --bg-card: #ffffff;
-    --border-stroke: #d4d4d8;
-    --border-hover: #a1a1aa;
-    --text-main: #18181b;
-    --text-muted: #52525b;
-    --text-display: #09090b;
+    --bg-surface: #f2f2f2;          /* Page and sidebar background */
+    --bg-card: #ffffff;             /* Inputs, cards, active nav item */
+    --border-stroke: #8a8a8a;       /* Outlines, strong enough to see (3:1) */
+    --border-hover: #4a4a4a;
+    --text-main: #1c1c1c;
+    --text-muted: #4a4a4a;
+    --text-display: #111111;
 
-    /* Light theme accessible row containers */
-    --status-success: #15803d;
-    --status-success-bg: #dcfce7;
-    --status-success-line: #86efac;
-    
-    --status-warning: #b45309;
-    
-    --status-error: #b91c1c;
-    --status-error-bg: #fee2e2;
-    --status-error-line: #fca5a5;
-    --status-error-icon: #dc2626;
-    --status-error-soft: #fecaca;
-    
-    --color-accent-blue: #2563eb;
-    --color-accent-navy: #dbeafe;
+    --status-success: #145c0a;      /* Dark green text on pale green */
+    --status-success-bg: #dcf2d3;
+    --status-success-line: #5f9e4f;
+
+    --status-warning: #8a5000;
+
+    --status-error: #a8121b;
+    --status-error-bg: #fde2e2;
+    --status-error-line: #d98b8b;
+    --status-error-icon: #d01111;
+    --status-error-soft: #f9cccc;
+
+    --color-accent-blue: #1f6fd6;
+    --color-accent-navy: #c3d7f5;   /* Light blue progress fill under dark text */
+
+    /* Session rows stay solid green and red so they look the same in both themes */
+    --row-clear-bg: #2a6e17;
+    --row-clear-line: #1d5210;
+    --row-flag-bg: #a3191b;
+    --row-flag-line: #7a1012;
+    --row-text: #ffffff;
+
+    --input-line: #8a8a8a;          /* Inputs need an outline on a light page */
+    --text-placeholder: #6b6b6b;
   }
 }
 
@@ -141,9 +169,14 @@
   input[type="search"]:focus,
   textarea:focus,
   select:focus {
-    border-color: var(--color-border-hover);
+    border-color: var(--color-stroke-hover);
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--text-placeholder);
   }
 
   /* Interactive items (buttons, links) get the custom focus ring helper layout natively */
@@ -164,17 +197,20 @@
     outline-offset: 2px;
   }
 
-  /* DASHED LAYOUT CONTAINER RULES ALIGNED FOR ACCESSIBLE CONTRAST BETWEEN MODES */
+  /* Green (clear) and red (anomalies) session rows from the Figma design.
+     White text is kept on purpose: it stays readable on both themes' row colours. */
   .design-alert-row-error {
-    background-color: var(--status-error-bg) !important;
-    border: 2px dashed var(--status-error-line) !important;
-    border-radius: 16px !important;
+    background-color: var(--row-flag-bg) !important;
+    border: 1px solid var(--row-flag-line) !important;
+    border-radius: 12px !important;
+    color: var(--row-text) !important;
   }
 
   .design-alert-row-success {
-    background-color: var(--status-success-bg) !important;
-    border: 2px dashed var(--status-success-line) !important;
-    border-radius: 16px !important;
+    background-color: var(--row-clear-bg) !important;
+    border: 1px solid var(--row-clear-line) !important;
+    border-radius: 12px !important;
+    color: var(--row-text) !important;
   }
   
   /* Layout support macro to handle modal blur backdrop styling layers smoothly */
@@ -201,4 +237,21 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-stroke-hover);
+}
+
+/**
+ * TEMPORARY LIGHT-MODE BRIDGE FOR ResultsPage.tsx
+ * ResultsPage still uses fixed colours (text-white, text-yellow-400, text-emerald-400) that vanish on a
+ * light background. Until that page is updated to theme colours (text-txt-primary etc.), these rules
+ * swap them for readable ones in light mode only. Session rows are left alone, they keep white text.
+ * Delete this block once ResultsPage.tsx no longer uses those classes.
+ */
+[data-theme="light"] :is(.text-white, .text-white\/90, .text-white\/80, .hover\:text-white:hover):not(:is(.design-alert-row-success, .design-alert-row-error) *) {
+  color: var(--text-main);
+}
+[data-theme="light"] .text-yellow-400\/90 {
+  color: var(--status-warning);
+}
+[data-theme="light"] :is(.text-emerald-400, .text-emerald-500) {
+  color: var(--status-success);
 }

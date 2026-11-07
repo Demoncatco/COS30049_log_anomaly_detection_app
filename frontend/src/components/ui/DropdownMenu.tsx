@@ -18,6 +18,8 @@ interface DropdownMenuProps {
   labelPlaceholder?: string
   /** Structural class utility hooks for wide layout width overrides */
   className?: string
+  /** 'large' matches the big Figma dropdown. Defaults to 'default'. */
+  size?: 'default' | 'large'
 }
 
 /**
@@ -30,8 +32,10 @@ export function DropdownMenu({
   selectedValue, 
   onChange, 
   labelPlaceholder = "Select option", 
-  className 
+  className,
+  size = 'default'
 }: DropdownMenuProps) {
+  const isLarge = size === 'large'
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const currentLabel = options.find(opt => opt.value === selectedValue)?.label || labelPlaceholder
@@ -53,10 +57,13 @@ export function DropdownMenu({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between px-3.5 py-2.5 min-h-[38px] bg-surface-card border border-stroke text-sm font-semibold text-txt-primary rounded-lg transition-all duration-150 active:scale-[0.995] select-none cursor-pointer focus-visible:border-border-hover"
+        className={cn(
+          "w-full flex items-center justify-between px-3.5 bg-surface-card border border-stroke text-txt-primary transition-all duration-150 active:scale-[0.995] select-none cursor-pointer focus-visible:border-stroke-hover",
+          isLarge ? "min-h-[56px] text-[22px] font-bold rounded-[10px]" : "py-2.5 min-h-[38px] text-sm font-semibold rounded-lg"
+        )}
       >
         <span className="truncate pr-4 leading-none flex items-center">{currentLabel}</span>
-        <ChevronDown className={cn("h-4 w-4 text-txt-muted transition-transform duration-200 shrink-0 ml-auto", isOpen && "rotate-180")} />
+        <ChevronDown className={cn(isLarge ? "h-6 w-6" : "h-4 w-4", "text-txt-muted transition-transform duration-200 shrink-0 ml-auto", isOpen && "rotate-180")} />
       </button>
 
       {isOpen && (
@@ -82,10 +89,11 @@ export function DropdownMenu({
                   }
                 }}
                 className={cn(
-                  "flex items-center justify-between px-3.5 py-2.5 text-xs cursor-pointer select-none transition-colors duration-150 rounded-md mx-1 my-0.5 focus-visible:outline-2 focus-visible:outline-accent",
+                  "flex items-center justify-between px-3.5 py-2.5 cursor-pointer select-none transition-colors duration-150 rounded-md mx-1 my-0.5 focus-visible:outline-2 focus-visible:outline-accent",
+                  isLarge ? "text-[18px]" : "text-xs",
                   isSelected 
-                    ? "bg-surface-card text-accent font-bold" 
-                    : "text-txt-primary hover:bg-surface/40 hover:text-txt-primary"
+                    ? "bg-surface font-bold" 
+                    : "text-txt-primary hover:bg-surface"
                 )}
               >
                 <span className="truncate pr-4 font-medium text-txt-primary">{option.label}</span>

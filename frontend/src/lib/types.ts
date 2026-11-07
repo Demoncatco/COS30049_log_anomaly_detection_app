@@ -2,7 +2,8 @@
 
 export type QueueStatus = 'queued' | 'running' | 'indexed' | 'failed' | 'unchanged';
 export type AgentStatus = 'idle' | 'running'
-export type ResourceLevel = 'Low' | 'Moderate' | 'High'
+// 'Unknown' is shown until the backend reports live processor and memory use
+export type ResourceLevel = 'Low' | 'Moderate' | 'High' | 'Unknown'
 
 export interface QueueItem {
   file_path: string;
@@ -97,6 +98,8 @@ export interface RecentAlert {
   label: string
   anomalyCount: number
   timeAgo: string
+  // 'checked' = analysed; 'unsupported' = not a format the models can read; 'failed' = the check didn't work
+  outcome?: 'checked' | 'unsupported' | 'failed'
 }
 
 export interface AgentState {
@@ -105,8 +108,11 @@ export interface AgentState {
   availableModels: { value: string; label: string }[]
   processorUse: ResourceLevel
   memoryUse: ResourceLevel
-  currentFile?: { name: string; progress: number }
+  // File being worked on now. 'stage' is used for the wording, because the backend doesn't report an exact percentage yet.
+  currentFile?: { name: string; progress: number; stage: 'waiting' | 'processing' }
   recentAlerts: RecentAlert[]
+  // False when the app can't reach the backend, so the Monitor can say so instead of looking "idle"
+  connected?: boolean
 }
 
 export interface ModelSelectionResponse {

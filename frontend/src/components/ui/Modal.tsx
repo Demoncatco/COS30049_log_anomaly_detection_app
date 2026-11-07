@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react'
-import { X } from 'lucide-react'
+import { X, AlertTriangle } from 'lucide-react'
 import { cn } from '../../lib/utils'
 
 interface ModalProps {
@@ -13,6 +13,8 @@ interface ModalProps {
   children: React.ReactNode
   /** Adjusts macroscopic card dimension constraints based on content loads */
   maxWidthClass?: string
+  /** 'danger' adds the red warning triangle from the Figma delete dialog */
+  tone?: 'default' | 'danger'
 }
 
 /**
@@ -25,7 +27,8 @@ export function Modal({
   onClose, 
   title, 
   children,
-  maxWidthClass = "max-w-lg"
+  maxWidthClass = "max-w-lg",
+  tone = 'default'
 }: ModalProps) {
   const modalRef = useRef<HTMLDivElement>(null)
 
@@ -68,14 +71,17 @@ export function Modal({
         ref={modalRef}
         tabIndex={-1}
         className={cn(
-          "relative w-full bg-surface border border-stroke rounded-xl shadow-xl overflow-hidden z-10 animate-popover-slide outline-none",
+          "relative w-full bg-surface-card border border-stroke rounded-[20px] shadow-xl overflow-hidden z-10 animate-popover-slide outline-none",
           maxWidthClass.replace('design-backdrop-blur', '')
         )}
       >
-        <header className="flex items-center justify-between px-5 py-3.5 border-b border-stroke select-none bg-surface-card">
+        <header className="flex items-start justify-between gap-4 px-6 pt-5 select-none">
+          {tone === 'danger' && (
+            <AlertTriangle className="h-14 w-14 shrink-0 -ml-1 text-[var(--status-error-icon)]" strokeWidth={1} aria-hidden="true" />
+          )}
           <h3 
             id="modal-title-header" 
-            className="text-sm font-bold text-txt-primary tracking-wide uppercase"
+            className="flex-1 pt-2 text-[32px] font-bold leading-tight text-txt-primary"
           >
             {title}
           </h3>
@@ -90,7 +96,7 @@ export function Modal({
         </header>
 
         {/* Content body layer scales flexibly up to safe layout threshold zones */}
-        <div className="p-6 text-sm text-txt-primary leading-relaxed max-h-[70vh] overflow-y-auto scrollbar-thin">
+        <div className="px-6 pt-3 pb-6 text-[18px] text-txt-primary leading-relaxed max-h-[70vh] overflow-y-auto scrollbar-thin">
           {children}
         </div>
       </div>
