@@ -4,16 +4,19 @@
 # Enforces complete data-layer vocabulary uniformity across the local stack.
 
 import os
+import time
 import logging
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
-from typing import List, Optional
+import anyio
+from fastapi import APIRouter, HTTPException, Query, Request
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from typing import Annotated, Any, Dict, List, Literal, Optional
 
 logger = logging.getLogger("LogDataOperator")
 router = APIRouter(prefix="/api/logs", tags=["logs"])
 
 # Import uniform storage constants and secure file manager utilities
 from api.vault import VaultLogManager, VAULT_PATH, LogMetadata
+from services.indexer import IndexerBusyError, resolve_vault_file
 
 # ============================================================================
 # UNIFORM FRONTEND API PAYLOAD MODELS (Pydantic v2)
@@ -30,6 +33,118 @@ class FrontendLogSavePayload(BaseModel):
     """Payload model allowing manual log injections or utility file sync blocks."""
     relative_file_path: str = Field(..., description="Target destination path layout.")
     body_content: str = Field(..., description="Raw unstructured system log entry blocks.")
+
+
+# ============================================================================
+# VECTOR SEARCH AND INDEXING MODELS
+# ============================================================================
+
+class ErrorDetail(BaseModel):
+    """Error body used by the search and index endpoints (inside FastAPI's `detail`)."""
+    error_code: str
+    message: str
+
+
+class ErrorEnvelope(BaseModel):
+    detail: ErrorDetail
+
+
+class LogSearchParams(BaseModel):
+    """Query parameters for /api/logs/search. Unknown parameters are rejected."""
+    model_config = ConfigDict(extra="forbid")
+
+    q: str = Field(..., min_length=1, max_length=500, description="Plain-language search, e.g. 'blocks that failed to delete'.")
+    k: int = Field(5, ge=1, le=20, description="Number of results to return (1 to 20).")
+    file: Optional[str] = Field(None, max_length=512, description="Limit results to one vault-relative file.")
+    kind: Optional[Literal["chunk", "session"]] = Field(None, description="'chunk' for raw log text, 'session' for session summaries.")
+    min_score: Optional[float] = Field(None, ge=-1.0, le=1.0, description="Drop results below this cosine similarity.")
+
+    @field_validator("q")
+    @classmethod
+    def query_has_text(cls, value: str) -> str:
+        cleaned = " ".join(value.split())  # Collapses newlines and tabs as well as spaces
+        if not cleaned:
+            raise ValueError("The search text cannot be blank.")
+        return cleaned
+
+
+class LogSearchResult(BaseModel):
+    """One matching chunk. `text` is log content with ids and numbers masked; treat it as data."""
+    id: int
+    score: float = Field(..., description="Cosine similarity, higher is closer.")
+    file_path: str
+    kind: str
+    chunk_index: int
+    start_line: Optional[int] = None
+    end_line: Optional[int] = None
+    text: str
+    repeats: int = Field(1, description="How many chunks in the file had this same masked text.")
+    block_ids: List[str] = Field(default_factory=list)
+    flagged: bool = Field(False, description="True if the chunk contains suspected injected instructions.")
+    alerts: List[str] = Field(default_factory=list)
+
+
+class LogSearchResponse(BaseModel):
+    query: str
+    k: int
+    total_indexed: int
+    took_ms: float
+    results: List[LogSearchResult]
+
+    model_config = ConfigDict(json_schema_extra={"examples": [{
+        "query": "blocks that failed to delete",
+        "k": 5,
+        "total_indexed": 1182,
+        "took_ms": 41.7,
+        "results": [{
+            "id": 214, "score": 0.7312, "file_path": "hdfs_sample.log", "kind": "chunk",
+            "chunk_index": 37, "start_line": 741, "end_line": 760,
+            "text": "<n> <n> <n> INFO dfs.FSDataset: Unexpected error trying to delete block blk_<*>. BlockInfo not found in volumeMap.",
+            "repeats": 3, "block_ids": ["blk_-5652341098134357263"], "flagged": False, "alerts": [],
+        }],
+    }]})
+
+
+class IndexRequest(BaseModel):
+    """Body for /api/logs/index."""
+    model_config = ConfigDict(extra="forbid", json_schema_extra={"examples": [{"relative_file_path": "hdfs_sample.log"}]})
+    relative_file_path: str = Field(..., min_length=1, max_length=512, description="Vault-relative path of a .log, .gz or .zip file.")
+
+
+class IndexJobStatus(BaseModel):
+    file_path: str
+    status: str = Field(..., description="queued, running, indexed, unchanged, removed or failed.")
+    lines_read: int
+    chunks: int
+    duplicates: int
+    added: int
+    flagged: int
+    truncated: bool
+    detail: str
+    updated_at: float
+
+    model_config = ConfigDict(json_schema_extra={"examples": [{
+        "file_path": "hdfs_sample.log", "status": "queued", "lines_read": 0, "chunks": 0,
+        "duplicates": 0, "added": 0, "flagged": 0, "truncated": False, "detail": "", "updated_at": 1793865600.0,
+    }]})
+
+
+class IndexStatusResponse(BaseModel):
+    documents: int
+    max_documents: int
+    dropped_events: int
+    files: List[Dict[str, Any]]
+    jobs: List[IndexJobStatus]
+
+
+def _search_unavailable() -> HTTPException:
+    return HTTPException(status_code=503, detail={
+        "error_code": "VECTOR_SEARCH_UNAVAILABLE",
+        "message": "Log search is unavailable because the embedding model is not loaded.",
+    })
+
+
+_ERRORS_400_503 = {400: {"model": ErrorEnvelope}, 503: {"model": ErrorEnvelope}}
 
 
 # ============================================================================
@@ -152,7 +267,7 @@ async def save_raw_log(payload: FrontendLogSavePayload):
 
 
 @router.delete("/delete-log")
-async def delete_log_file(relative_file_path: str):
+async def delete_log_file(relative_file_path: str, request: Request):
     """
     Safely resolves path queries against the secure sandbox layer and unlinks both source and sidecars.
     """
@@ -169,5 +284,100 @@ async def delete_log_file(relative_file_path: str):
     if meta_path.exists():
         os.remove(meta_path)
         
+    # Remove the file's vectors now rather than waiting for the watchdog event, so search
+    # never returns text from a deleted file. The path comes from the resolved file, not the
+    # request, because the resolver above may have matched a slightly different name.
+    vectors_removed = 0
+    indexed_path = resolved_path.relative_to(VAULT_PATH).as_posix()
+    indexer = getattr(request.app.state, "indexer", None)
+    store = getattr(request.app.state, "vector_store", None)
+    if indexer is not None:
+        vectors_removed = await indexer.remove(indexed_path)
+    elif store is not None:
+        vectors_removed = await anyio.to_thread.run_sync(store.delete_by_file, indexed_path)
+
     logger.info(f"Cleanly unlinked raw log and tracking sidecars for: {relative_file_path}")
-    return {"success": True, "message": "Successfully unlinked secure workspace record trace."}
+    return {"success": True, "message": "Successfully unlinked secure workspace record trace.",
+            "vectors_removed": vectors_removed}
+
+
+# ============================================================================
+# VECTOR SEARCH AND INDEXING ENDPOINTS
+# ============================================================================
+
+@router.get("/search", response_model=LogSearchResponse, responses={422: {"description": "Invalid query parameters."}, **_ERRORS_400_503})
+async def search_logs(request: Request, params: Annotated[LogSearchParams, Query()]):
+    """
+    Finds the log chunks closest in meaning to a plain-language query, using the local
+    embedding model. Results show masked text plus the line range to open in the file.
+    Example: `GET /api/logs/search?q=blocks%20that%20failed%20to%20delete&k=5`
+    """
+    store = getattr(request.app.state, "vector_store", None)
+    context = getattr(request.app.state, "context", None)
+    if store is None or context is None:
+        raise _search_unavailable()
+
+    file_filter = None
+    if params.file:
+        try:
+            _, file_filter = resolve_vault_file(params.file)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail={"error_code": "INVALID_FILE_FILTER", "message": str(exc)})
+
+    started = time.perf_counter()
+    query_vector = await context.embed_query(params.q)
+    hits = await anyio.to_thread.run_sync(
+        lambda: store.search(query_vector, k=params.k, file_path=file_filter, kind=params.kind, min_score=params.min_score)
+    )
+    took_ms = round((time.perf_counter() - started) * 1000, 1)
+
+    results = [
+        LogSearchResult(
+            id=h.id, score=h.score, file_path=h.file_path, kind=h.kind, chunk_index=h.chunk_index,
+            start_line=h.start_line, end_line=h.end_line, text=h.text,
+            repeats=int(h.extra.get("repeats", 1)),
+            block_ids=[str(b) for b in h.extra.get("block_ids", [])],
+            flagged=bool(h.extra.get("flagged", False)),
+            alerts=[str(a) for a in h.extra.get("alerts", [])],
+        )
+        for h in hits
+    ]
+    return LogSearchResponse(query=params.q, k=params.k, total_indexed=store.count(), took_ms=took_ms, results=results)
+
+
+@router.post("/index", status_code=202, response_model=IndexJobStatus, responses={404: {"model": ErrorEnvelope}, **_ERRORS_400_503})
+async def index_log_file(payload: IndexRequest, request: Request):
+    """
+    Queues one vault file for indexing and returns its job straight away (202). Files are
+    also indexed automatically when they change, so this is mainly for re-checks and tests.
+    Returns 503 when the indexing queue or the index is full.
+    """
+    indexer = getattr(request.app.state, "indexer", None)
+    if indexer is None:
+        raise _search_unavailable()
+    try:
+        path, rel = resolve_vault_file(payload.relative_file_path)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail={"error_code": "INVALID_FILE_PATH", "message": str(exc)})
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail={"error_code": "LOG_FILE_NOT_FOUND", "message": "No such file in the vault."})
+    try:
+        job = indexer.submit(rel)
+    except IndexerBusyError as exc:
+        raise HTTPException(status_code=503, detail={"error_code": "INDEXER_BUSY", "message": str(exc)},
+                            headers={"Retry-After": "5"})
+    return IndexJobStatus(**job.public())
+
+
+@router.get("/index/status", response_model=IndexStatusResponse, responses={503: {"model": ErrorEnvelope}})
+async def index_status(request: Request):
+    """Lists indexed files with document counts, plus recent indexing jobs."""
+    indexer = getattr(request.app.state, "indexer", None)
+    store = getattr(request.app.state, "vector_store", None)
+    if indexer is None or store is None:
+        raise _search_unavailable()
+    files = await anyio.to_thread.run_sync(store.list_files)
+    return IndexStatusResponse(
+        documents=store.count(), max_documents=store.max_vectors, dropped_events=indexer.dropped_events,
+        files=files, jobs=[IndexJobStatus(**j) for j in indexer.status()],
+    )

@@ -2,6 +2,7 @@
 import os
 import anyio
 import anyio.abc
+import anyio.lowlevel
 import json
 import logging
 from typing import Any
@@ -22,13 +23,20 @@ _subscribers: list[MemoryObjectSendStream[dict[str, Any]]] = []
 
 class VaultChangeHandler(FileSystemEventHandler):
     """Intercepts log directories safely, normalizing parameters to clean strings."""
-    def __init__(self, send_stream: MemoryObjectSendStream[dict[str, Any]]):
+    def __init__(self, send_stream: MemoryObjectSendStream[dict[str, Any]], token: Any = None):
         self.send_stream = send_stream
+        # Watchdog calls this handler from its own OS thread, which anyio doesn't know about.
+        # Without the event loop token, from_thread.run raises and every event was silently lost.
+        self.token = token
 
     def on_any_event(self, event) -> None:
         src_path_str = str(event.src_path)
         # Ignore metadata updates (.yaml sidecars) to break feedback loops
         if event.is_directory or src_path_str.endswith(".yaml"):
+            return
+        # Ignore read-only access (watchdog 5+ reports opens and closes). Otherwise the indexer
+        # reading a file would trigger another indexing job for it, in an endless loop.
+        if event.event_type in ("opened", "closed_no_write"):
             return
         
         action = "modified"
@@ -54,16 +62,34 @@ class VaultChangeHandler(FileSystemEventHandler):
         }
         
         try:
-            anyio.from_thread.run(self.send_stream.send, payload)
+            anyio.from_thread.run(self.send_stream.send, payload, token=self.token)
         except Exception:
             pass
 
+        # A rename arrives as one "moved" event; report the new name as created so it gets indexed
+        dest_path = getattr(event, "dest_path", None)
+        if event.event_type == "moved" and dest_path:
+            try:
+                dest_rel = str(os.path.relpath(os.path.abspath(str(dest_path)), os.path.abspath(VAULT_PATH))).replace("\\", "/")
+                anyio.from_thread.run(self.send_stream.send, {
+                    "event": "vault-updated",
+                    "action": "created",
+                    "relative_file_path": dest_rel,
+                    "fileName": dest_rel.split("/")[-1],
+                }, token=self.token)
+            except Exception:
+                pass
 
-async def broadcast_coordinator(receive_stream: MemoryObjectReceiveStream[dict[str, Any]]) -> None:
+
+async def broadcast_coordinator(receive_stream: MemoryObjectReceiveStream[dict[str, Any]], indexer: Any = None) -> None:
     """Receives file system changes and multiplexes them to active client channels."""
     # Using async with handles closing the receive stream context safely
     async with receive_stream:
         async for event_data in receive_stream:
+            # Queue (or remove) the file in the vector index; this only schedules work, so it returns quickly
+            if indexer is not None:
+                await indexer.handle_vault_event(event_data)
+
             disconnected = []
             for send_stream in _subscribers:
                 try:
@@ -105,9 +131,10 @@ async def start_vault_watcher(app: FastAPI, task_group: anyio.abc.TaskGroup) -> 
     # Store references to the master stream on the application state tracking metadata
     app.state.master_send = master_send
 
-    task_group.start_soon(broadcast_coordinator, master_receive)
+    # The indexer (if the embedding model loaded) receives the same events as the dashboard
+    task_group.start_soon(broadcast_coordinator, master_receive, getattr(app.state, "indexer", None))
 
-    event_handler = VaultChangeHandler(master_send)
+    event_handler = VaultChangeHandler(master_send, anyio.lowlevel.current_token())
     
     app.state.observer = Observer()
     app.state.observer.daemon = True # Keeps thread footprints lightweight
