@@ -41,8 +41,8 @@ def log_text(sample_rows):
 def vault(tmp_path, log_text):
     path = tmp_path / "vault"
     path.mkdir()
-    (path / "hdfs.log").write_text(log_text)
-    (path / "web.log").write_text('127.0.0.1 - - [10/Oct/2026:13:55:36 +1100] "GET / HTTP/1.1" 200 2326\n' * 30)
+    (path / "hdfs.log").write_text(log_text, encoding="utf-8")
+    (path / "web.log").write_text('127.0.0.1 - - [10/Oct/2026:13:55:36 +1100] "GET / HTTP/1.1" 200 2326\n' * 30, encoding="utf-8")
     return path
 
 
@@ -59,7 +59,7 @@ def test_server_sessions_and_features_match_the_cli(tmp_path, log_text):
     from tools.cli_sessions import build as build_cli_sessions
 
     raw = tmp_path / "raw.log"
-    raw.write_text(log_text)
+    raw.write_text(log_text, encoding="utf-8")
     clean(input_file=raw, output_file=tmp_path / "lines.csv", preset=DefaultPreset.HDFS, keywords=["blk_"])
     build_cli_sessions(input_file=tmp_path / "lines.csv", templates=TEMPLATES, output_file=tmp_path / "s.csv",
                        labels_file=None, intervals=True, unmatched_file=None, validate_against=None)
@@ -130,7 +130,7 @@ def test_tampered_model_is_refused(models_copy):
 
 def test_tampered_class_code_is_refused(models_copy):
     path = models_copy / "normal_detectors.py"
-    path.write_text(path.read_text() + "\nimport os  # injected\n")
+    path.write_text(path.read_text() + "\nimport os  # injected\n", encoding="utf-8")
     with pytest.raises(ModelIntegrityError, match="normal_detectors.py"):
         load_models(models_copy)
 
@@ -146,7 +146,7 @@ def test_missing_or_unlisted_files_are_refused(models_copy):
 
 @pytest.mark.parametrize("line", ["deadbeef  random_forest.joblib", f"{'a' * 64}  ../outside.joblib"])
 def test_malformed_manifest_is_refused(models_copy, line):
-    (models_copy / "MANIFEST.sha256").write_text(line + "\n")
+    (models_copy / "MANIFEST.sha256").write_text(line + "\n", encoding="utf-8")
     with pytest.raises(ModelIntegrityError):
         load_models(models_copy)
 
@@ -208,7 +208,7 @@ def test_service_caches_by_content_and_drops_stale_results(bundle, vault, tmp_pa
         from_disk = await fresh.analyse("hdfs.log")  # Read from the cache file, not recomputed
         assert from_disk.file_hash == first.file_hash and from_disk.sessions_total == first.sessions_total
 
-        (vault / "hdfs.log").write_text("\n".join((vault / "hdfs.log").read_text().splitlines()[:50]) + "\n")
+        (vault / "hdfs.log").write_text("\n".join((vault / "hdfs.log").read_text().splitlines()[:50]) + "\n", encoding="utf-8")
         changed = await service.analyse("hdfs.log")
         assert changed.file_hash != first.file_hash and changed.sessions_total < first.sessions_total
 

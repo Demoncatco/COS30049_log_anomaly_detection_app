@@ -116,7 +116,7 @@ def test_nested_paths_are_normalised(vault):
 
 def test_index_skip_unchanged_reindex_and_remove(store, vault):
     log = vault / "hdfs.log"
-    log.write_text("\n".join(HDFS_LINE.format(n=i) for i in range(30)) + "\n" + DELETE_FAIL + "\n")
+    log.write_text("\n".join(HDFS_LINE.format(n=i) for i in range(30)) + "\n" + DELETE_FAIL + "\n", encoding="utf-8")
 
     async def body(idx):
         first = await wait_for(idx.submit("hdfs.log"))
@@ -125,7 +125,7 @@ def test_index_skip_unchanged_reindex_and_remove(store, vault):
         again = await wait_for(idx.submit("hdfs.log"))
         assert again.status == "unchanged"
 
-        log.write_text(DELETE_FAIL + "\n")
+        log.write_text(DELETE_FAIL + "\n", encoding="utf-8")
         changed = await wait_for(idx.submit("hdfs.log"))
         assert changed.status == "indexed" and store.count("hdfs.log") == 1
 
@@ -137,7 +137,8 @@ def test_index_skip_unchanged_reindex_and_remove(store, vault):
 
 def test_search_finds_the_relevant_chunk(store, vault):
     (vault / "mixed.log").write_text(
-        "\n".join(HDFS_LINE.format(n=i) for i in range(40)) + "\n" + DELETE_FAIL + "\n"
+        "\n".join(HDFS_LINE.format(n=i) for i in range(40)) + "\n" + DELETE_FAIL + "\n",
+        encoding="utf-8",
     )
 
     async def body(idx):
@@ -151,7 +152,7 @@ def test_search_finds_the_relevant_chunk(store, vault):
 
 def test_queue_limit_raises_busy(store, vault):
     for name in ("a.log", "b.log", "c.log"):
-        (vault / name).write_text(HDFS_LINE.format(n=1) + "\n")
+        (vault / name).write_text(HDFS_LINE.format(n=1) + "\n", encoding="utf-8")
 
     async def body(idx):
         idx.submit("a.log")
@@ -165,13 +166,13 @@ def test_queue_limit_raises_busy(store, vault):
 
 def test_full_index_refuses_new_jobs(tmp_path, vault):
     small = NumpySQLiteVectorStore("keyword", 1024, db_path=tmp_path / "s.sqlite3", max_vectors=1)
-    (vault / "a.log").write_text("\n".join(f"event {chr(97 + i)}" for i in range(25)) + "\n")
-    (vault / "b.log").write_text("other\n")
+    (vault / "a.log").write_text("\n".join(f"event {chr(97 + i)}" for i in range(25)) + "\n", encoding="utf-8")
+    (vault / "b.log").write_text("other\n", encoding="utf-8")
 
     async def body(idx):
         job = await wait_for(idx.submit("a.log"))
         assert job.status == "failed" and "full" in job.detail
-        (vault / "a.log").write_text("x\n")
+        (vault / "a.log").write_text("x\n", encoding="utf-8")
         await wait_for(idx.submit("a.log"))
         with pytest.raises(IndexerBusyError):
             idx.submit("b.log")
@@ -252,7 +253,7 @@ def test_search_without_embedder_is_503(client):
 
 
 def test_index_endpoint_returns_503_when_busy(client, vault):
-    (vault / "a.log").write_text("x\n")
+    (vault / "a.log").write_text("x\n", encoding="utf-8")
 
     class BusyIndexer:
         def submit(self, rel):
