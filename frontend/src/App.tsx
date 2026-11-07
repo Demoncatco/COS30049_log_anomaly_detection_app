@@ -81,33 +81,12 @@ export default function App() {
   }, [])
 
   // Explicit layout callbacks to protect active routing operations from garbage collection
-  const openSession = useCallback(async (relativeFilePath: string) => {
+  const openSession = useCallback((relativeFilePath: string) => {
+    // Opening a file always lands on its overview (summary, charts and session table).
+    // The results page now loads its own data, so this no longer jumps straight to the
+    // top flagged block, which skipped the overview and hid every other session.
     setSelectedFilePath(relativeFilePath)
-    
-    const lowerName = relativeFilePath.toLowerCase()
-    const isStandardCSV = lowerName.endsWith('.csv') || lowerName.endsWith('.csv.gz')
-    
-    // If the chosen asset is a table spreadsheet, skip the backend analysis endpoint entirely
-    // to prevent Pydantic rejections, and immediately assign the safe default token string
-    if (isStandardCSV) {
-      setSelectedBlockId("blk_0")
-    } else {
-      try {
-        const { runAnalysis } = await import('./services/api')
-        const summaryData = await runAnalysis(relativeFilePath)
-        
-        // Extract index 0 from the array pool to find the block_id property securely
-        if (summaryData && summaryData.top_flagged && summaryData.top_flagged.length > 0) {
-          setSelectedBlockId(summaryData.top_flagged[0].block_id) 
-        } else {
-          setSelectedBlockId("blk_0") // Clear files fall back to the safe regex token mapping
-        }
-      } catch (err) {
-        console.error("Failed to automatically initialize target block overview matrices:", err)
-        setSelectedBlockId("blk_0")
-      }
-    }
-    
+    setSelectedBlockId(null)
     setActivePage('results')
   }, [])
 
@@ -147,6 +126,7 @@ export default function App() {
           relativeFilePath={selectedFilePath}
           blockId={selectedBlockId}
           onBack={goToUpload}
+          onOpenSession={openSession}
           onDeleted={() => {
             goToUpload()
             setSessionsRefreshSignal((n) => n + 1)

@@ -15,6 +15,21 @@ import type {
 // Use the local Vite proxy path instead of hardcoding absolute ports or loopback IPs
 const API_BASE = '/api';
 
+/**
+ * Turns a failed response into an Error carrying the backend's plain-language message
+ * ({ error_code, message }), so pages can show it instead of a bare status code.
+ */
+async function toApiError(response: Response, fallback: string): Promise<Error> {
+  try {
+    const body = await response.json();
+    const info = body?.detail && typeof body.detail === 'object' && !Array.isArray(body.detail) ? body.detail : body;
+    if (typeof info?.message === 'string') return new Error(info.message);
+  } catch {
+    // Body was not JSON; fall through to the generic message
+  }
+  return new Error(`${fallback} (HTTP ${response.status})`);
+}
+
 // ---- Host Capacity Profiler & Health Telemetry -----------------------------
 
 /**
@@ -143,7 +158,7 @@ export async function runAnalysis(relativeFilePath: string): Promise<AnalysisOve
   });
 
   if (!response.ok) {
-    throw new Error(`FastAPI Ingestion Analysis execution error flag: ${response.status}`);
+    throw await toApiError(response, 'The analysis could not be run');
   }
 
   return response.json();
@@ -166,6 +181,7 @@ export async function listSessions(
   });
 
   const response = await fetch(`${API_BASE}/analysis/sessions?${params}`);
+  if (!response.ok) throw await toApiError(response, 'Could not load the session list');
   return response.json();
 }
 
@@ -178,6 +194,7 @@ export async function getSessionDetail(relativeFilePath: string, blockId: string
     block_id: blockId
   });
   const response = await fetch(`${API_BASE}/analysis/session?${params}`);
+  if (!response.ok) throw await toApiError(response, 'Could not load this session');
   return response.json();
 }
 
