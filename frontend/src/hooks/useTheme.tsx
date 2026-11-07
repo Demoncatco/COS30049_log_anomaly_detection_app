@@ -1,45 +1,41 @@
-import React, { createContext, useContext, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 
-type Theme = 'dark' | 'light'
+export type ThemeMode = 'dark' | 'light'
 
-interface ThemeContextType {
-  theme: Theme
-  toggleTheme: () => void
-}
+/**
+ * CUSTOM HOOK SUMMARY:
+ * Zero-rebuild runtime theme switching engine wrapper.
+ * Safely mutates token targets on the root render tree without interrupting SSE pipelines.
+ */
+export function useTheme() {
+  const [theme, setTheme] = useState<ThemeMode>(() => {
+    // Check if a preference has already been stored in local storage
+    const savedTheme = localStorage.getItem('registry-theme-mode') as ThemeMode
+    if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme
 
-const ThemeContext = createContext<ThemeContextType | undefined>(undefined)
-
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  // Read system fallback preferences safely
-  const [theme, setTheme] = useState<Theme>(() => {
-    const saved = localStorage.getItem('app-theme') as Theme
-    if (saved === 'dark' || saved === 'light') return saved
-    return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+    // Fall back immediately to system environment presets if empty
+    const systemPrefersLight = window.matchMedia('(prefers-color-scheme: light)').matches
+    return systemPrefersLight ? 'light' : 'dark'
   })
 
   useEffect(() => {
     const root = window.document.documentElement
-    root.setAttribute('data-theme', theme)
-    // Synchronize global classes for standard HTML tag backdrops
-    if (theme === 'dark') {
-      root.classList.add('dark')
+    
+    // Smoothly toggle data attribute layer hooks rather than altering file stylesheets
+    if (theme === 'light') {
+      root.setAttribute('data-theme', 'light')
+      root.style.colorScheme = 'light'
     } else {
-      root.classList.remove('dark')
+      root.setAttribute('data-theme', 'dark')
+      root.style.colorScheme = 'dark'
     }
-    localStorage.setItem('app-theme', theme)
+    
+    localStorage.setItem('registry-theme-mode', theme)
   }, [theme])
 
-  const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
+  }
 
-  return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
-      {children}
-    </ThemeContext.Provider>
-  )
-}
-
-export function useTheme() {
-  const context = useContext(ThemeContext)
-  if (!context) throw new Error('useTheme must be integrated within a ThemeProvider framework.')
-  return context
+  return { theme, toggleTheme, setTheme }
 }

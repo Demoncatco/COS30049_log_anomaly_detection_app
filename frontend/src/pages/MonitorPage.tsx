@@ -1,5 +1,7 @@
 import { AlertTriangle, CheckCircle2, Play, Square } from 'lucide-react'
-import { DangerButton, ProgressRow, SectionLabel, SelectBox, StatusPill, SuccessButton } from '../components/anomalous'
+// Align all interface wrappers and view nodes directly to the design system blueprint
+import { TabPanel } from '../components/layout/TabPanel'
+import { Button, Badge, MetricCard, ProgressBar, ClickableCard } from '../components/ui'
 import type { AgentState } from '../lib/types'
 
 interface MonitorPageProps {
@@ -10,62 +12,78 @@ interface MonitorPageProps {
   onOpenAlertSession: (sessionId: string) => void
 }
 
-// Page 3 of the Figma design: model choice and start/stop at the top,
-// plain-language resource use ("Moderate", "Low") instead of raw percentages,
-// the file being parsed, and recent alerts.
 export default function MonitorPage({ agent, isBusy, onChangeModel, onToggleAgent, onOpenAlertSession }: MonitorPageProps) {
   const isRunning = agent.status === 'running'
 
+  // Convert raw string models array to match custom prefix options requirements
+  // This has been removed from interface to reduce non-technical user confusion
+  // We'll retain the functionality, and may including it in settings later on
+  const modelOptions = agent.availableModels.map(m => ({
+    value: m.value,
+    label: `Model: ${m.label}`
+  }))
+
   return (
-    <div className="h-full overflow-y-auto">
+    // TabPanel grants immediate scroll isolation layer boundaries to prevent main menu jumping
+    <TabPanel className="h-full overflow-y-auto p-0" isFluid={true}>
       <div className="max-w-[1140px] px-10 pb-12 pt-12">
+        
+        {/* Top control bar for selection parameters and engine switch controls */}
         <div className="flex items-center gap-8">
-          <SelectBox
-            size="lg"
-            prefix="Model: "
-            ariaLabel="Model"
-            options={agent.availableModels}
-            value={agent.model}
-            onChange={onChangeModel}
-            className="w-fit min-w-[400px]"
-          />
-          {isRunning ? (
-            <DangerButton onClick={onToggleAgent} disabled={isBusy} className="h-[78px] text-[32px]">
-              <Square className="h-8 w-8" strokeWidth={1.75} aria-hidden="true" />
-              {isBusy ? 'Stopping...' : 'Stop Agent'}
-            </DangerButton>
-          ) : (
-            <SuccessButton onClick={onToggleAgent} disabled={isBusy} className="h-[78px] text-[32px]">
-              <Play className="h-8 w-8" strokeWidth={1.75} aria-hidden="true" />
-              {isBusy ? 'Starting...' : 'Start Agent'}
-            </SuccessButton>
-          )}
+
+          {/* Centralized multi-variant Button instead of custom control hooks */}
+          <Button
+            variant={isRunning ? 'destructive' : 'primary'}
+            onClick={onToggleAgent}
+            isLoading={isBusy}
+            className="h-[57px] px-6 text-[24px] flex items-center gap-3 rounded-[12px] font-bold"
+          >
+            {isRunning ? (
+              <>
+                <Square className="h-6 w-6 fill-current" aria-hidden="true" />
+                <span>{isBusy ? 'Stopping...' : 'Stop Agent'}</span>
+              </>
+            ) : (
+              <>
+                <Play className="h-6 w-6 fill-current" aria-hidden="true" />
+                <span>{isBusy ? 'Starting...' : 'Start Agent'}</span>
+              </>
+            )}
+          </Button>
+
+          {/* High-contrast Badge component adapts styling variables automatically */}
           <div className="ml-auto">
-            <StatusPill running={isRunning} />
+            <Badge variant={isRunning ? 'success' : 'neutral'} className="text-[18px] px-4 py-1.5 rounded-full capitalize font-semibold tracking-normal">
+              {isRunning ? 'Running' : 'Idle'}
+            </Badge>
           </div>
         </div>
 
-        <div className="mt-14 grid grid-cols-2 gap-10 pl-20">
+        {/* System performance diagnostics section */}
+        <div className="mt-14 grid grid-cols-2 gap-10 pl-10 max-w-[800px]">
           <div>
-            <p className="text-[28px] font-semibold text-[var(--an-text-2)]">Processor use</p>
-            <p className="mt-5 text-[64px] font-bold leading-none">{agent.processorUse}</p>
+            <span className="block text-[28px] font-semibold text-txt-muted select-none">Processor use</span>
+            <span className="block text-[64px] font-bold tracking-tight text-white leading-none mt-4">{agent.processorUse}</span>
           </div>
           <div>
-            <p className="text-[28px] font-semibold text-[var(--an-text-2)]">Memory use</p>
-            <p className="mt-5 text-[64px] font-bold leading-none">{agent.memoryUse}</p>
+            <span className="block text-[28px] font-semibold text-txt-muted select-none">Memory use</span>
+            <span className="block text-[64px] font-bold tracking-tight text-white leading-none mt-4">{agent.memoryUse}</span>
           </div>
         </div>
 
-        <SectionLabel className="mt-12 font-semibold">Currently parsing</SectionLabel>
-        <div className="mt-4">
+        {/* Real-time parser operations tracking */}
+        <h2 className="mt-14 font-semibold text-[28px] text-txt-muted select-none">Currently parsing</h2>
+        <div className="mt-4 max-w-[800px]">
           {agent.currentFile ? (
-            <ProgressRow
-              size="lg"
-              label={`${agent.currentFile.name} — ${agent.currentFile.progress}%`}
-              progress={agent.currentFile.progress}
-            />
+            <div className="space-y-4 rounded-[12px] bg-surface-card/60 p-5 border border-stroke">
+              <div className="flex justify-between text-[24px] text-white font-mono">
+                <span>{agent.currentFile.name} — {agent.currentFile.progress}%</span>
+              </div>
+              {/* Hardware-accelerated transitions for tracking background stream metrics */}
+              <ProgressBar progress={agent.currentFile.progress} className="h-4 bg-surface" />
+            </div>
           ) : (
-            <p className="text-[22px] text-[var(--an-muted)]">
+            <p className="text-[22px] text-txt-muted">
               {isRunning
                 ? 'All files are parsed. Upload more on the Upload & search page.'
                 : 'The agent is stopped, so nothing is being parsed right now.'}
@@ -73,36 +91,43 @@ export default function MonitorPage({ agent, isBusy, onChangeModel, onToggleAgen
           )}
         </div>
 
-        <SectionLabel className="mt-14 font-semibold">Recent alerts</SectionLabel>
+        {/* Sequential incident and threat alert log feed */}
+        <h2 className="mt-14 font-semibold text-[28px] text-txt-muted select-none">Recent alerts</h2>
         {agent.recentAlerts.length === 0 ? (
-          <p className="mt-3 text-[22px] text-[var(--an-muted)]">No alerts yet.</p>
+          <p className="mt-3 text-[22px] text-txt-muted">No alerts yet.</p>
         ) : (
-          <ul className="mt-4 space-y-6">
+          <div className="mt-4 space-y-5 max-w-[900px]">
             {agent.recentAlerts.map((alert) => {
               const hasAnomalies = alert.anomalyCount > 0
               return (
-                <li key={alert.sessionId}>
-                  <button
-                    type="button"
-                    onClick={() => onOpenAlertSession(alert.sessionId)}
-                    className="flex h-[85px] w-full items-center gap-4 rounded-[16px] border border-[var(--an-line)] px-5 text-left transition hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--an-blue)]"
-                  >
+                /* ClickableCard links dashboard items into matching design row class filters */
+                <ClickableCard
+                  key={alert.sessionId}
+                  onClick={() => onOpenAlertSession(alert.sessionId)}
+                  showArrow={false}
+                  className={hasAnomalies ? "design-alert-row-error min-h-[85px] p-5" : "design-alert-row-success min-h-[85px] p-5"}
+                >
+                  <div className="flex items-center gap-4 w-full text-white">
                     {hasAnomalies ? (
-                      <AlertTriangle className="h-10 w-10 shrink-0 text-[var(--an-red-icon)]" strokeWidth={1.25} aria-hidden="true" />
+                      <AlertTriangle className="h-8 w-8 shrink-0 text-[var(--status-error-icon)]" strokeWidth={2} aria-hidden="true" />
                     ) : (
-                      <CheckCircle2 className="h-10 w-10 shrink-0 text-[var(--an-green-text)]" strokeWidth={1.25} aria-hidden="true" />
+                      <CheckCircle2 className="h-8 w-8 shrink-0 text-[var(--status-success)]" strokeWidth={2} aria-hidden="true" />
                     )}
-                    <span className="truncate text-[32px]">
+                    
+                    <span className="text-[24px] font-bold truncate flex-1">
                       {alert.label} — {hasAnomalies ? `${alert.anomalyCount} anomalies` : 'clear'}
                     </span>
-                    <span className="ml-auto shrink-0 text-[18px] text-[var(--an-text-2)]">{alert.timeAgo}</span>
-                  </button>
-                </li>
+                    
+                    <span className="shrink-0 text-[18px] text-white/80 font-medium">
+                      {alert.timeAgo}
+                    </span>
+                  </div>
+                </ClickableCard>
               )
             })}
-          </ul>
+          </div>
         )}
       </div>
-    </div>
+    </TabPanel>
   )
 }

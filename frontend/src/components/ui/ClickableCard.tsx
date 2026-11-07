@@ -2,7 +2,8 @@ import React from 'react'
 import { ChevronRight } from 'lucide-react'
 import { cn } from '../../lib/utils'
 
-interface ClickableCardProps extends React.HTMLAttributes<HTMLDivElement> {
+interface ClickableCardProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  /** Visual dashboard parameters or nested text metadata blocks */
   children: React.ReactNode
   /** Injects an absolute right directional pointer signaling navigation click options */
   showArrow?: boolean
@@ -10,22 +11,41 @@ interface ClickableCardProps extends React.HTMLAttributes<HTMLDivElement> {
 
 /**
  * COMPONENT SUMMARY:
- * Interactive detail control element mapped to change view frames or drill into configs.
- * Enforces correct focus rings and hover scale parameters smoothly.
+ * Interactive navigation data panel link card.
+ * Adds deep horizontal hover transitions, accessibility outlines, and line-wrap scrollers.
  */
-export function ClickableCard({ children, showArrow = true, className, ...props }: ClickableCardProps) {
+export function ClickableCard({ 
+  children, 
+  showArrow = true, 
+  className, 
+  type = "button", 
+  ...props 
+}: ClickableCardProps) {
   return (
-    <div
-      role="button"
-      tabIndex={0}
+    <button
+      type={type}
       className={cn(
-        "w-full text-left p-4 rounded-xl border border-stroke bg-surface-card hover:border-stroke-hover transition duration-150 active:scale-[0.995] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 cursor-pointer flex items-center justify-between group select-none",
+        "w-full text-left p-5 rounded-xl border border-stroke bg-surface-card select-none cursor-pointer flex items-center justify-between group",
+        "transition-all duration-150 hover:border-stroke-hover hover:bg-surface-card/60 active:scale-[0.995]",
         className
       )}
       {...props}
     >
-      <div className="flex-1 min-w-0 pr-4">{children}</div>
-      {showArrow && <ChevronRight className="h-4 w-4 text-txt-muted group-hover:text-txt-primary transition shrink-0 ml-2" />}
-    </div>
+      {/* 
+        🛠️ THE FIX ENVELOPE: 
+        whitespace-nowrap eliminates line wrapping completely.
+        overflow-x-auto combined with scrollbar-thin creates clean horizontal scrollers if columns compress.
+      */}
+      <div className="flex-1 min-w-0 overflow-x-auto scrollbar-thin whitespace-nowrap pr-2 text-txt-primary">
+        {children}
+      </div>
+      
+      {showArrow && (
+        <ChevronRight 
+          className="h-5 w-5 text-txt-muted group-hover:text-txt-primary group-focus-visible:text-txt-primary transition-colors duration-150 shrink-0 ml-4 motion-safe:group-hover:translate-x-0.5" 
+          aria-hidden="true"
+        />
+      )}
+    </button>
   )
 }

@@ -7,34 +7,43 @@ interface TabItem {
 }
 
 interface PersistentTabsProps {
-  /** Array containing full content nodes assigned to target workflows */
+  /** List array holding full content views assigned to concurrent sub-panels */
   tabs: TabItem[]
-  /** Controlled active context identifier state */
+  /** Controlled selection tracking token mapping active visibility context */
   activeTabId: string
+  /** Structural class extension hooks for broad external layout adjustments */
+  className?: string
 }
 
 /**
  * COMPONENT SUMMARY:
- * Do NOT use classic conditional unmounting ({active === 'id' && <Component />}) for chats.
- * Unmounting kills background processes (like streaming threads, socket pipes).
- * PersistentTabs keeps all child frames mounted concurrently, toggle-hiding via Tailwind classes.
+ * Background visibility management and lifecycle preservation framework.
+ * Concurrently mounts all views to protect active running processes from unmounting cycles.
  */
-export function PersistentTabs({ tabs, activeTabId }: PersistentTabsProps) {
+export function PersistentTabs({ tabs, activeTabId, className }: PersistentTabsProps) {
   return (
-    <div className="w-full h-full relative">
-      {tabs.map((tab) => (
-        <div
-          key={tab.id}
-          className={cn(
-            "absolute inset-0 w-full h-full transition-opacity duration-150",
-            tab.id === activeTabId 
-              ? "block opacity-100 pointer-events-auto z-10" 
-              : "hidden opacity-0 pointer-events-none z-0"
-          )}
-        >
-          {tab.content}
-        </div>
-      ))}
+    <div className={cn("w-full h-full relative", className)}>
+      {tabs.map((tab) => {
+        const isActive = tab.id === activeTabId
+
+        return (
+          <div
+            key={tab.id}
+            role="tabpanel"
+            id={`panel-${tab.id}`}
+            aria-labelledby={`tab-${tab.id}`}
+            aria-hidden={!isActive}
+            className={cn(
+              "absolute inset-0 w-full h-full",
+              isActive 
+                ? "block z-10 animate-fade-in" 
+                : "hidden z-0"
+            )}
+          >
+            {tab.content}
+          </div>
+        )
+      })}
     </div>
   )
 }

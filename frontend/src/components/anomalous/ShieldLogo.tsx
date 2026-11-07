@@ -1,3 +1,9 @@
+// DEPRECIATED!
+// ALL FUNCTIONALITY WAS INTEGRATED INTO:
+// src/components/layout and src/components/ui
+// CHECK docs/ComponentRegistry.md FOR OVERVIEW
+// This file became src/components/ui/BrandLogo.tsx
+
 // The Anomalous shield logo from the Figma design, redrawn as an SVG so it
 // stays sharp at any size and needs no image file.
 export function ShieldLogo({ size = 80 }: { size?: number }) {

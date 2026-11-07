@@ -1,3 +1,8 @@
+// DEPRECIATED!
+// ALL FUNCTIONALITY WAS INTEGRATED INTO:
+// src/components/layout and src/components/ui
+// CHECK docs/ComponentRegistry.md FOR OVERVIEW
+
 import { useEffect, useId, useRef } from 'react'
 import { AlertTriangle, Trash2 } from 'lucide-react'
 

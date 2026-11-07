@@ -1,3 +1,9 @@
+// DEPRECIATED!
+// ALL FUNCTIONALITY WAS INTEGRATED INTO:
+// src/components/layout and src/components/ui
+// CHECK docs/ComponentRegistry.md FOR OVERVIEW
+// This file became src/components/layout/Sidebar.tsx
+
 import type { ComponentType } from 'react'
 import { Share, Folder, Monitor, MessageSquare, Lightbulb } from 'lucide-react'
 import { ShieldLogo } from './ShieldLogo'

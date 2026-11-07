@@ -1,3 +1,9 @@
+// DEPRECIATED!
+// ALL FUNCTIONALITY WAS INTEGRATED INTO:
+// src/components/layout and src/components/ui
+// CHECK docs/ComponentRegistry.md FOR OVERVIEW
+// This file expanded src/components/ui/DropdownMenu.tsx
+
 import { ChevronDown } from 'lucide-react'
 
 interface SelectBoxProps {

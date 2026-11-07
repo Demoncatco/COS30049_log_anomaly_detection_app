@@ -1,3 +1,9 @@
+// DEPRECIATED!
+// FUNCTIONALITY WAS INTEGRATED INTO:
+// src/components/layout and src/components/ui
+// CHECK docs/ComponentRegistry.md FOR OVERVIEW
+// TODO: Some things may have been missed during transfer in this specific file (double check)
+
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { AlertTriangle, CheckCircle2, ChevronRight } from 'lucide-react'
 
