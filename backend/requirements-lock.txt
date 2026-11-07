@@ -18,7 +18,6 @@ iniconfig==2.3.1
 Jinja2==3.1.6
 joblib==1.6.0
 kiwisolver==1.5.1
-llama_cpp_python==0.3.36
 markdown-it-py==4.2.0
 MarkupSafe==3.0.4
 matplotlib==3.11.2

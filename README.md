@@ -161,7 +161,7 @@ The frontend versions are pinned by the committed `frontend/package-lock.json`, 
 | @tanstack/react-query | 5.107.1 | react-markdown | 9.1.0 |
 | eslint | 9.39.5 | typescript-eslint | 8.72.1 |
 
-The backend's model libraries are pinned exactly in `backend/pyproject.toml` and `model/env.yml`, because a pickled scikit-learn model is only guaranteed to load and predict identically with the versions that saved it. These are Python 3.14, numpy 2.5.3, scikit-learn 1.9.1 and joblib 1.6.0 (plus pandas 3.0.6, matplotlib 3.11.2, typer 0.27.2 and rich 15.0.0 for the training pipeline). The full set of backend packages we tested with, including FastAPI, Uvicorn, Pydantic and llama-cpp-python, is recorded in `backend/requirements-lock.txt`, which was generated from our working environment with `pip freeze --exclude-editable`.
+The backend's model libraries are pinned exactly in `backend/pyproject.toml` and `model/env.yml`, because a pickled scikit-learn model is only guaranteed to load and predict identically with the versions that saved it. These are Python 3.14, numpy 2.5.3, scikit-learn 1.9.1 and joblib 1.6.0 (plus pandas 3.0.6, matplotlib 3.11.2, typer 0.27.2 and rich 15.0.0 for the training pipeline). The full set of backend packages we tested with, including FastAPI, Uvicorn and Pydantic, is recorded in `backend/requirements-lock.txt`, which was generated from our working environment with `pip freeze --exclude-editable`. llama-cpp-python compiles from C++ source, so it is pinned to 0.3.36 in the `llm` extra of `pyproject.toml` and installed as its own step.
 
 ---
 
