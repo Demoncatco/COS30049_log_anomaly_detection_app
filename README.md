@@ -121,56 +121,165 @@ If you want to contribute, follow these steps ❤️
 ---
 
 ## Project Structure
+We created a CLI tool to generate this graph on the fly (see cli_tree.py):
 ```text
-COS30049_log_anomaly_detection_app/  # Repository root folder
-    README.md                        # Project overview and quick start
-
-    backend/                         # Python application (powered by FastAPI)
-        cli.py                       # Main terminal entrypoint (command scaffold)
-        tools/
-            cli_sim.py               # Traffic simulator training data generator
-            cli_cleaner.py           # High-throughput streaming data sanitizer
-            cli_verify.py            # Tokenizer pre-flight validation checker
-            cli_pipeline.py          # End-to-end integration test runner
-            cli_sessions.py          # HDFS session builder and reference validator
-            cli_features.py          # Session-to-feature-vector builder and count checker
-
-        TODO: Include new folders and scripts (api/core/models/etc)
-
-    frontend/                        # React application (powered by Vite)
-        public/                      # Static assets (icons, images, etc)
-        src/                         # Main application source code
-            assets/                  # Global stylesheets and static images
-            components/              # Reusable widgets (tables, charts, etc)
-            hooks/                   # Custom react hooks (events for log parsing)
-            services/                # FastAPI configurations for backend access
-            App.tsx                  # Main dashboard layout manager
-            main.tsx                 # The frontend entry point for DOM mount
-        index.html                   # Application root and HTML startup
-        package.json                 # Scripts, dependencies, and metadata
-        vite.config.js               # Plugin and building configuration
-    
-    model/                           # Assignment 2 data, training code, and results
-        env.yml                      # Conda environment (pinned library versions)
-        data/
-            MANIFEST.txt             # Checksums and sources for gitignored large files
-            raw/                     # HDFS.log goes here (gitignored, 1.5 GB)
-            interim/                 # Line-level CSVs from the cleaner (gitignored)
-            processed/               # Sessions and features used by the final models
-            reference/loghub_hdfs_v1/  # Official Loghub HDFS_v1 files (gzipped)
-            reference/loghub_openstack/  # Loghub OpenStack logs and labels (gzipped)
-        src/data/
-            build_openstack_sessions.py  # OpenStack logs -> VM sessions in the HDFS session layout
-        src/models/
-            train_classifiers.py     # Trains and evaluates both classifiers
-            cluster_anomalies.py     # Clusters the anomaly class and profiles each cluster
-            train_normal_detector.py # Normal-only detectors compared with the classifiers
-            normal_detectors.py      # N-gram, PCA and parameter detector classes used by saved models
-            evaluate_openstack.py    # Normal-only detectors on the OpenStack sessions
-            feature_labels.py        # Plain-language names for the 41 features
-            transforms.py            # Transform used inside the saved LR model
-        models/                      # Trained models (.joblib) and feature column order
-        outputs/                     # Metrics, figures, and test-set predictions
+🏠 ./COS30049_log_anomaly_detection_app
+├── 📁 backend/
+│   ├── 📁 .pipeline_cache/
+│   │   ├── 📄 cleaned_output_hdfs.csv
+│   │   ├── 📄 raw_simulated_hdfs.log
+│   │   └── ...
+│   ├── 📁 api/
+│   │   ├── 📄 analysis.py
+│   │   ├── 📄 events.py
+│   │   ├── 📄 logs.py
+│   │   └── 📄 vault.py
+│   ├── 📁 core/
+│   │   ├── 📄 errors.py
+│   │   ├── 📄 limits.py
+│   │   ├── 📄 llm.py
+│   │   └── 📄 model_integrity.py
+│   ├── 📁 data/
+│   │   ├── 📁 analysis/
+│   │   │   ├── 📄 2ce4eed77a2e0da7ac571b2a01d4bf66cadf6302339af8b3a4ab8961e1d5a6f5-7bf8bc1625b81598.json
+│   │   │   └── ...
+│   │   └── 📁 index/
+│   │       └── 📄 vectors.sqlite3
+│   ├── 📁 models/
+│   │   ├── 📄 .gitattributes
+│   │   ├── 📄 anomaly_clusters.joblib
+│   │   ├── 📄 feature_columns.json
+│   │   ├── 📄 feature_labels.py
+│   │   ├── 📄 HDFS_log_templates.csv
+│   │   ├── 📄 MANIFEST.sha256
+│   │   ├── 📄 MiniCPM5-1B-Agentic-Tooluse-v3.Q4_K_M.gguf
+│   │   ├── 📄 ngram_next_event.joblib
+│   │   ├── 📄 nomic-embed-text-v1.5.Q4_K_M.gguf
+│   │   ├── 📄 normal_detectors.py
+│   │   ├── 📄 qwen2.5-coder-3b-instruct-q4_k_m.gguf
+│   │   ├── 📄 random_forest.joblib
+│   │   ├── 📄 README.md
+│   │   └── 📄 transforms.py
+│   ├── 📁 services/
+│   │   ├── 📄 actions.py
+│   │   ├── 📄 detection.py
+│   │   ├── 📄 explain.py
+│   │   ├── 📄 hdfs_parsing.py
+│   │   ├── 📄 indexer.py
+│   │   ├── 📄 reasoning.py
+│   │   └── 📄 vector_store.py
+│   ├── 📁 tests/
+│   │   ├── 📁 fixtures/
+│   │   │   └── 📄 hdfs_eval.log
+│   │   ├── 📁 results/
+│   │   │   ├── 📄 retrieval_eval_keyword.csv
+│   │   │   ├── 📄 retrieval_eval_keyword_summary.csv
+│   │   │   ├── 📄 retrieval_eval_model.csv
+│   │   │   ├── 📄 retrieval_eval_model_summary.csv
+│   │   │   └── 📄 security_report.csv
+│   │   ├── 📄 conftest.py
+│   │   ├── 📄 hdfs_synth.py
+│   │   ├── 📄 retrieval_eval.py
+│   │   ├── 📄 router_eval.py
+│   │   ├── 📄 test_detection.py
+│   │   ├── 📄 test_indexer.py
+│   │   ├── 📄 test_router_loop.py
+│   │   ├── 📄 test_security.py
+│   │   ├── 📄 test_vault.py
+│   │   └── 📄 test_vector_store.py
+│   ├── 📁 tools/
+│   │   ├── 📄 cli_cleaner.py
+│   │   ├── 📄 cli_cleanup.py
+│   │   ├── 📄 cli_embed.py
+│   │   ├── 📄 cli_features.py
+│   │   ├── 📄 cli_models.py
+│   │   ├── 📄 cli_pipeline.py
+│   │   ├── 📄 cli_server.py
+│   │   ├── 📄 cli_sessions.py
+│   │   ├── 📄 cli_sim.py
+│   │   ├── 📄 cli_tree.py
+│   │   └── 📄 cli_verify.py
+│   ├── 📁 vault/
+│   │   ├── 📄 raw_simulated_hdfs.log
+│   │   ├── 📄 raw_simulated_hdfs.yaml
+│   │   └── ...
+│   ├── 📄 cli.py
+│   ├── 📄 main.py
+│   └── 📄 pyproject.toml
+├── 📁 docs/
+│   ├── 📄 ComponentRegistry.md
+│   └── 📄 EndpointRegistry.md
+├── 📁 frontend/
+│   ├── 📁 public/
+│   │   ├── 📄 favicon.svg
+│   │   └── 📄 icons.svg
+│   ├── 📁 src/
+│   │   ├── 📁 assets/
+│   │   │   ├── 📄 hero.png
+│   │   │   ├── 📄 react.svg
+│   │   │   └── 📄 vite.svg
+│   │   ├── 📁 components/
+│   │   │   ├── 📁 layout/
+│   │   │   │   ├── 📄 AppLayout.tsx
+│   │   │   │   ├── 📄 index.ts
+│   │   │   │   ├── 📄 PersistentTabs.tsx
+│   │   │   │   ├── 📄 Sidebar.tsx
+│   │   │   │   └── 📄 TabPanel.tsx
+│   │   │   └── 📁 ui/
+│   │   │       ├── 📄 AlertCard.tsx
+│   │   │       ├── 📄 Badge.tsx
+│   │   │       ├── 📄 BrandLogo.tsx
+│   │   │       ├── 📄 Button.tsx
+│   │   │       ├── 📄 ChatInputBar.tsx
+│   │   │       ├── 📄 ClickableCard.tsx
+│   │   │       ├── 📄 CodeBlock.tsx
+│   │   │       ├── 📄 DetailTable.tsx
+│   │   │       ├── 📄 DropdownMenu.tsx
+│   │   │       ├── 📄 Dropzone.tsx
+│   │   │       ├── 📄 index.ts
+│   │   │       ├── 📄 MarkdownViewer.tsx
+│   │   │       ├── 📄 MetricCard.tsx
+│   │   │       ├── 📄 Modal.tsx
+│   │   │       ├── 📄 PageHeader.tsx
+│   │   │       ├── 📄 ProgressBar.tsx
+│   │   │       ├── 📄 ResizableSplitter.tsx
+│   │   │       ├── 📄 SearchBar.tsx
+│   │   │       ├── 📄 SummaryCard.tsx
+│   │   │       ├── 📄 TaskQueue.tsx
+│   │   │       └── 📄 TaskRow.tsx
+│   │   ├── 📁 hooks/
+│   │   │   ├── 📄 useChatStream.ts
+│   │   │   └── 📄 useTheme.tsx
+│   │   ├── 📁 lib/
+│   │   │   ├── 📄 types.ts
+│   │   │   └── 📄 utils.ts
+│   │   ├── 📁 pages/
+│   │   │   ├── 📄 ChatPage.tsx
+│   │   │   ├── 📄 MonitorPage.tsx
+│   │   │   ├── 📄 ResultsPage.tsx
+│   │   │   └── 📄 UploadPage.tsx
+│   │   ├── 📁 services/
+│   │   │   ├── 📄 api.ts
+│   │   │   └── 📄 chat.ts
+│   │   ├── 📁 styles/
+│   │   │   └── 📄 index.css
+│   │   ├── 📄 App.tsx
+│   │   ├── 📄 Components.tsx
+│   │   └── 📄 main.tsx
+│   ├── 📄 .gitignore
+│   ├── 📄 components.json
+│   ├── 📄 eslint.config.js
+│   ├── 📄 index.html
+│   ├── 📄 package-lock.json
+│   ├── 📄 package.json
+│   ├── 📄 tsconfig.app.json
+│   ├── 📄 tsconfig.json
+│   ├── 📄 tsconfig.node.json
+│   └── 📄 vite.config.ts
+├── 📁 model/
+│   └── ...
+├── 📄 .gitignore
+└── 📄 README.md
 ```
 
 ---

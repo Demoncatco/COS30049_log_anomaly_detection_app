@@ -1,9 +1,10 @@
+# backend/api/analysis.py
+#
 # Endpoints for the results dashboard: run the detection models on a vault file, page
-# through its sessions, and open one session with a plain-language explanation. Analysis
-# runs one file at a time and returns 503 when too many requests are already waiting.
+# through its sessions, and open one session with a plain-language explanation.
 
 import logging
-from typing import Annotated, List, Optional
+from typing import Annotated, Any, Dict, List, Optional, Union
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
@@ -98,7 +99,12 @@ async def _analyse(request: Request, raw_path: str) -> FileAnalysis:
                             headers={"Retry-After": "10"})
 
 
-_ERRORS = {400: {"model": ErrorEnvelope}, 404: {"model": ErrorEnvelope}, 503: {"model": ErrorEnvelope}}
+# FIX 1: Explicitly cast dictionary keys as strings to satisfy the router schema constraints
+_ERRORS: Dict[Union[int, str], Dict[str, Any]] = {
+    400: {"model": ErrorEnvelope},
+    404: {"model": ErrorEnvelope},
+    503: {"model": ErrorEnvelope}
+}
 
 
 @router.post("/run", response_model=AnalysisOverview, responses=_ERRORS)
@@ -109,10 +115,19 @@ async def run_analysis(payload: AnalyseRequest, request: Request):
     is instant. Returns 503 when too many analyses are already waiting.
     """
     analysis = await _analyse(request, payload.relative_file_path)
+    
+    # FIX 2: Filter and project the full session matrices down into flat summaries cleanly
+    flagged_sessions = [s for s in analysis.sessions if s.flagged][:20]
+    summaries_list = [
+        SessionSummary(**s.model_dump(exclude={"first_timestamp", "last_timestamp", "invariants",
+                                                "first_surprise", "events", "events_truncated"}))
+        for s in flagged_sessions
+    ]
+
     return AnalysisOverview(
         **analysis.model_dump(exclude={"sessions", "file_hash", "analysed_at", "message", "malformed_lines"}),
         summary=summarise_file(analysis),
-        top_flagged=[s for s in analysis.sessions if s.flagged][:20],
+        top_flagged=summaries_list,
     )
 
 

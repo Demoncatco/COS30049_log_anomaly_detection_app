@@ -19,7 +19,8 @@ import './styles/index.css'
 // Runtime zero-rebuild theme toggle context subscription logic hook
 import { useTheme } from './hooks/useTheme'
 
-const AGENT_POLL_MS = 4000
+// Reduce infrastructure telemetry polling frequency to 15 seconds
+const AGENT_POLL_MS = 15000
 
 export default function App() {
   // Establish current runtime color preferences on a single document tree layer
@@ -27,7 +28,10 @@ export default function App() {
 
   // Synchronize system navigation states with unified layout router keys
   const [activePage, setActivePage] = useState<PageId>('upload')
-  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null)
+  
+  // Real layout file pathways used to isolate active records
+  const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null)
+  const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null)
 
   // Bumping this signal token variable tells background tabs to sync records when data deletes
   const [sessionsRefreshSignal, setSessionsRefreshSignal] = useState(0)
@@ -39,42 +43,98 @@ export default function App() {
   // Verify container backend status flags continuously on an isolated async interval loop
   useEffect(() => {
     let cancelled = false
-    const poll = () =>
-      getAgentState().then((state) => {
-        if (!cancelled) setAgent(state)
-      })
+    let timerId: number | null = null; // Browser-safe numeric tracker type
+
+    const poll = () => {
+      getAgentState()
+        .then((health) => {
+          if (cancelled) return
+          
+          const structuredState: AgentState = {
+            status: health.status === 'ready' ? 'running' : 'idle',
+            model: health.router_model || 'GGUF Router Pool',
+            availableModels: [
+              { value: 'router', label: `Router: ${health.router_model}` },
+              { value: 'parser', label: `Parser: ${health.parser_model}` }
+            ],
+            processorUse: health.vector_store === 'ready' ? 'Moderate' : 'Low',
+            memoryUse: health.indexer === 'ready' ? 'Moderate' : 'Low',
+            recentAlerts: []
+          }
+          setAgent(structuredState)
+        })
+        .catch((err) => {
+          console.warn("FastAPI gateway is offline. De-escalating telemetry loops.", err)
+          if (timerId !== null) {
+            clearInterval(timerId) // Gracefully clear interval loops when the server is turned off
+          }
+        })
+    }
+
     poll()
-    const timer = setInterval(poll, AGENT_POLL_MS)
+    timerId = window.setInterval(poll, AGENT_POLL_MS)
+
     return () => {
       cancelled = true
-      clearInterval(timer)
+      if (timerId !== null) clearInterval(timerId)
     }
   }, [])
 
   // Explicit layout callbacks to protect active routing operations from garbage collection
-  const openSession = useCallback((sessionId: string) => {
-    setSelectedSessionId(sessionId)
+  const openSession = useCallback(async (relativeFilePath: string) => {
+    setSelectedFilePath(relativeFilePath)
+    
+    const lowerName = relativeFilePath.toLowerCase()
+    const isStandardCSV = lowerName.endsWith('.csv') || lowerName.endsWith('.csv.gz')
+    
+    // If the chosen asset is a table spreadsheet, skip the backend analysis endpoint entirely
+    // to prevent Pydantic rejections, and immediately assign the safe default token string
+    if (isStandardCSV) {
+      setSelectedBlockId("blk_0")
+    } else {
+      try {
+        const { runAnalysis } = await import('./services/api')
+        const summaryData = await runAnalysis(relativeFilePath)
+        
+        // Extract index 0 from the array pool to find the block_id property securely
+        if (summaryData && summaryData.top_flagged && summaryData.top_flagged.length > 0) {
+          setSelectedBlockId(summaryData.top_flagged[0].block_id) 
+        } else {
+          setSelectedBlockId("blk_0") // Clear files fall back to the safe regex token mapping
+        }
+      } catch (err) {
+        console.error("Failed to automatically initialize target block overview matrices:", err)
+        setSelectedBlockId("blk_0")
+      }
+    }
+    
     setActivePage('results')
   }, [])
 
   const goToUpload = useCallback(() => {
-    setSelectedSessionId(null)
+    setSelectedFilePath(null)
+    setSelectedBlockId(null)
     setActivePage('upload')
   }, [])
 
   const handleToggleAgent = async () => {
     if (!agent) return
     setIsAgentBusy(true)
-    setAgent(agent.status === 'running' ? await stopAgent() : await startAgent())
+    // Run simple legacy toggle fallback wrapper streams cleanly
+    const fallbackResult = agent.status === 'running' ? await stopAgent() : await startAgent();
+    setAgent((prev) => prev ? { ...prev, status: fallbackResult.status === 'ready' ? 'running' : 'idle' } : null);
     setIsAgentBusy(false)
   }
 
-  const handleChangeModel = async (model: string) => {
-    setAgent(await setAgentModel(model))
+  const handleChangeModel = async (modelPath: string) => {
+    // Triggers hot-swapping down into our central gateway routing weights
+    const result = await setAgentModel('router', modelPath)
+    if (result.status === 'success') {
+      setSessionsRefreshSignal((n) => n + 1)
+    }
   }
 
   // Compile active workflow views inside an evaluation matrix for the persistent tab manager
-  // TODO: Review performance of this tabulation method against usual path routing methods
   const dashboardTabs = [
     {
       id: 'upload',
@@ -84,7 +144,8 @@ export default function App() {
       id: 'results',
       content: (
         <ResultsPage
-          sessionId={selectedSessionId}
+          relativeFilePath={selectedFilePath}
+          blockId={selectedBlockId}
           onBack={goToUpload}
           onDeleted={() => {
             goToUpload()

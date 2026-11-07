@@ -1,10 +1,14 @@
+// DEPRECIATED EXAMPLE FILE
+// TODO: Update to include correct Sidebar implementation, examples, and advice
+// TODO: Implement a switch inside main.tsx to allow easy launching of this example
+
 import { useState, useEffect } from 'react'
 import { Layers, Layout, Sliders, Tags, Activity, Terminal, Code, Cpu, Clock, Sun, Moon } from 'lucide-react'
 import { useTheme } from './hooks/useTheme'
 
 // Layout structural component core imports
 import { AppLayout } from './components/layout/AppLayout'
-import { NavMenu } from './components/layout/NavMenu'
+import { Sidebar } from './components/layout/Sidebar'
 import { PersistentTabs } from './components/layout/PersistentTabs'
 import { TabPanel } from './components/layout/TabPanel'
 
@@ -103,7 +107,7 @@ export default function ComponentsShowcase() {
       } 
     >
       <div className="flex-1 flex flex-col h-full overflow-hidden w-full bg-surface text-txt-primary">
-        <NavMenu tabs={menuTabs} activeTabId={activeTab} onChange={setActiveTab} />
+        <Sidebar tabs={menuTabs} activeTabId={activeTab} onChange={setActiveTab} />
 
         <PersistentTabs
           activeTabId={activeTab}

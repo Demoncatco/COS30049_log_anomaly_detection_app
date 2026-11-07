@@ -6,7 +6,8 @@
 import json
 import os
 
-MAX_BODY_BYTES = int(os.getenv("MAX_BODY_BYTES", str(10 * 1024 * 1024)))  # 10 MB
+# Base packet constraint ceiling is 50 MB to prevent FastAPI's body parser from throwing 400 errors
+MAX_BODY_BYTES = int(os.getenv("MAX_BODY_BYTES", str(50 * 1024 * 1024))) # 50 MB
 
 
 class BodySizeLimitMiddleware:
