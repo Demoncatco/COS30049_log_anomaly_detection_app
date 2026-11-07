@@ -1,41 +1,53 @@
+import React from 'react'
 import { Search, X } from 'lucide-react'
 import { cn } from '../../lib/utils'
 
 interface SearchBarProps {
+  /** Current query filter character buffer string context token */
   value: string
+  /** Input tracking string callback payload pipeline */
   onChange: (value: string) => void
+  /** Standby textual helper description displayed inside empty inputs */
   placeholder?: string
+  /** Structural class extension hooks for broad external layout adjustments */
   className?: string
 }
 
 /**
  * COMPONENT SUMMARY:
- * Search bar component leveraging Tailwind's group and focus states.
- * Enforces rigid matching dimensions to seamlessly balance adjacent selector components.
+ * Real-time collection query text field filter.
+ * Positions search graphics inside an input box to maintain strict vertical height thresholds.
  */
-export function SearchBar({ value, onChange, placeholder = "Search resources...", className }: SearchBarProps) {
+export function SearchBar({ 
+  value, 
+  onChange, 
+  placeholder = "Search resources...", 
+  className 
+}: SearchBarProps) {
   return (
-    <div className={cn("relative w-full max-w-md group", className)}>
-      <div className="absolute top-0 h-9 left-0 pl-3 flex items-center pointer-events-none text-txt-muted group-focus-within:text-emerald-500 transition-colors">
-        <Search className="h-3.5 w-3.5" />
+    <div className={cn("relative w-full group select-none", className)}>
+      {/* Absolute left graphic anchor tint tracking focus states */}
+      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-txt-muted group-focus-within:text-accent transition-colors duration-150">
+        <Search className="h-4 w-4" aria-hidden="true" />
       </div>
       
       <input
-        type="text"
+        type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full h-9 bg-surface border border-stroke text-txt-primary placeholder-txt-muted text-xs rounded-lg pl-9 pr-9 py-2 focus:outline-none focus:border-stroke-hover transition focus:ring-2 focus:ring-emerald-500/10"
+        className="w-full min-h-[38px] text-xs font-medium rounded-lg pl-10 pr-10 py-2.5"
       />
 
+      {/* Interactive text dismissal toggle button */}
       {value && (
         <button
           type="button"
           onClick={() => onChange('')}
-          className="absolute top-0 h-9 right-0 pr-2.5 flex items-center text-txt-muted hover:text-txt-primary transition cursor-pointer"
-          aria-label="Clear context filter input"
+          className="absolute inset-y-0 right-0 pr-3 flex items-center text-txt-muted hover:text-txt-primary border border-transparent focus-visible:border-stroke-hover rounded-r-lg transition-colors duration-150 cursor-pointer outline-none"
+          aria-label="Clear active search context filter inputs"
         >
-          <X className="h-3.5 w-3.5" />
+          <X className="h-4 w-4" aria-hidden="true" />
         </button>
       )}
     </div>

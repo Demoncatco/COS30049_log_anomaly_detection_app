@@ -3,34 +3,50 @@ import { Layers } from 'lucide-react'
 import { cn } from '../../lib/utils'
 
 interface TaskQueueProps {
+  /** Staged operational execution log rows or thread process lists */
   children: React.ReactNode
-  /** Absolute count of active elements inside the structural pipeline array */
+  /** Count evaluation number driving neutral standby views when empty */
   count: number
   /** Max vertical sizing constraint before containing internal scroll bounds */
   maxHeightClass?: string
+  /** Customizable fallback descriptor helper message displayed inside empty queues */
+  emptyMessage?: string
+  /** Structural class extension hooks for broad external grid adjustments */
+  className?: string
 }
 
 /**
  * COMPONENT SUMMARY:
- * Sequential wrapper designed to stack background thread pipeline states.
- * Isolates multi-row processes vertically without spilling or causing viewport jitter.
+ * Sequential asynchronous pipeline container slot.
+ * Stacks background threads vertically within a clean scrolling panel to isolate process sequences.
  */
-export function TaskQueue({ children, count, maxHeightClass = "max-h-[350px]" }: TaskQueueProps) {
+export function TaskQueue({ 
+  children, 
+  count, 
+  maxHeightClass = "max-h-[350px]", 
+  emptyMessage = "Pipeline infrastructure standby",
+  className 
+}: TaskQueueProps) {
   return (
-    <div className="w-full border border-stroke bg-surface rounded-xl overflow-hidden flex flex-col">
-      <header className="px-4 py-2.5 border-b border-stroke bg-surface-card flex items-center justify-between select-none">
-        <div className="flex items-center gap-2 text-[10px] font-bold text-txt-muted uppercase tracking-wider">
-          <Layers className="h-3.5 w-3.5 text-txt-muted" />
+    <div className={cn("w-full border border-stroke bg-surface-card/20 rounded-xl overflow-hidden flex flex-col shadow-xs transition-all duration-150 animate-fade-in", className)}>
+      {/* Header bar mapping full queue parameter metadata tracking metrics */}
+      <header className="px-4 py-3 border-b border-stroke bg-surface-card flex items-center justify-between select-none">
+        <div className="flex items-center gap-2 text-[11px] font-bold text-txt-muted uppercase tracking-wider">
+          <Layers className="h-4 w-4 text-txt-muted" aria-hidden="true" />
           <span>Execution Sequence Queue</span>
         </div>
-        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-surface border border-stroke text-txt-primary">
+        <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-surface border border-stroke text-txt-primary">
           {count} Active
         </span>
       </header>
-      <div className={cn("overflow-y-auto w-full p-2 space-y-1.5 min-h-[90px]", maxHeightClass)}>
+      
+      {/* Main scrolling sequence box containing hardware friendly scrollbars */}
+      <div className={cn("overflow-y-auto w-full p-3 space-y-2.5 min-h-[90px] scrollbar-thin", maxHeightClass)}>
         {count === 0 ? (
-          <div className="h-20 w-full flex flex-col items-center justify-center text-center p-4 animate-fade-in">
-            <p className="text-xs text-txt-muted font-medium">Pipeline infrastructure standby</p>
+          <div className="h-24 w-full flex flex-col items-center justify-center text-center p-4 animate-pulse-subtle">
+            <p className="text-xs text-txt-muted font-semibold tracking-wide">
+              {emptyMessage}
+            </p>
           </div>
         ) : (
           children
