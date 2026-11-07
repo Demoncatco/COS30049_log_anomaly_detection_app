@@ -1,4 +1,3 @@
-# services/reasoning.py
 import json
 import logging
 import re
@@ -40,9 +39,10 @@ class OrchestrationState:
 class ReasoningEngine:
     """Manages the dual-model log execution lifecycle using a clean structured state machine."""
 
-    def __init__(self, model_context: LocalModelContext):
+    def __init__(self, model_context: LocalModelContext, actions: Optional[UnifiedActionManager] = None):
         self.ctx = model_context
-        self.actions = UnifiedActionManager()
+        # main.py passes in the detection service and vector store once they have loaded
+        self.actions = actions or UnifiedActionManager()
         
         path_pattern = "^[a-zA-Z0-9_/-]+[.]log$"
         

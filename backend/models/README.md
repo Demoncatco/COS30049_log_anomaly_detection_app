@@ -14,3 +14,13 @@
   - Without it the app still runs, but `/api/logs/search` and indexing report unavailable
 
 Download the GGUFs and drop them into this `backend/models` folder!
+# Detection models (Assignment 2)
+
+The `.joblib` files, `feature_columns.json`, `HDFS_log_templates.csv` and the three `.py` files are
+copies from `model/`, written by `anomalous models sync`. The `.py` files are here because the pickles
+import `transforms` and `normal_detectors` by name, and `feature_labels.py` supplies plain-language names.
+
+`MANIFEST.sha256` records the SHA-256 of each file. The server checks every file before unpickling it
+and refuses to start if anything is missing or changed. After retraining, run `anomalous models sync`;
+to check by hand, run `anomalous models verify`. `.gitattributes` keeps Git from converting line
+endings, which would change the hashes.

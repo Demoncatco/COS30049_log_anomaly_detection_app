@@ -22,3 +22,6 @@ ENV/
 
 # Local vector index (rebuilt from the vault, may contain log contents)
 backend/data/index/
+
+# Cached analysis results (rebuilt from the vault, contain session details)
+backend/data/analysis/

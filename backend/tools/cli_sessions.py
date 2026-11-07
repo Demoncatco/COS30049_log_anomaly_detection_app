@@ -1,7 +1,5 @@
 import csv
 import gzip
-import re
-from calendar import timegm
 from collections import Counter
 from pathlib import Path
 from typing import Optional
@@ -11,6 +9,8 @@ from rich.progress import Progress, SpinnerColumn, TextColumn
 from rich.table import Table
 
 from cli import format_local_path
+# Shared with the server, so uploaded logs are parsed exactly like the training data
+from services.hdfs_parsing import BLOCK_ID_RE, TemplateMatcher, skeleton, to_epoch
 
 cli = typer.Typer(help="🧩 Groups cleaned HDFS log lines into block sessions of structured events.")
 console = Console()
@@ -19,7 +19,6 @@ console = Console()
 # 2**31 - 1 rather than sys.maxsize, which overflows on Windows.
 csv.field_size_limit(2**31 - 1)
 
-BLOCK_ID_RE = re.compile(r"blk_-?\d+")
 SESSION_COLUMNS = ["BlockId", "Label", "NumEvents", "NumUniqueEvents",
                    "EventSequence", "FirstTimestamp", "LastTimestamp"]
 
@@ -30,54 +29,6 @@ def open_text(path: Path, mode: str = "r"):
     if path.suffix == ".gz":
         return gzip.open(path, mode + "t", encoding="utf-8", newline="")
     return open(path, mode, encoding="utf-8", newline="")
-
-
-class TemplateMatcher:
-    """Assigns an event ID to a log message using the official Loghub template file."""
-
-    def __init__(self, template_path: Path):
-        self.templates = []  # (specificity, event_id, anchor, compiled_regex)
-        with open_text(template_path) as f:
-            for row in csv.DictReader(f):
-                event_id, template = row["EventId"].strip(), row["EventTemplate"].strip()
-                pieces = [p for p in template.split("[*]") if p]
-                pattern = ".*?".join(re.escape(p) for p in pieces)
-                if not template.startswith("[*]"):
-                    pattern = "^" + pattern
-                if not template.endswith("[*]"):
-                    pattern = pattern + "$"
-                anchor = max(pieces, key=len) 
-                specificity = sum(len(p) for p in pieces)
-                self.templates.append((specificity, event_id, anchor, re.compile(pattern, re.DOTALL)))
-        self.templates.sort(key=lambda t: t[0], reverse=True)
-
-    @property
-    def event_ids(self) -> list[str]:
-        return [t[1] for t in self.templates]
-
-    def match(self, message: str) -> Optional[str]:
-        for _, event_id, anchor, regex in self.templates:
-            if anchor in message and regex.search(message):
-                return event_id
-        return None
-
-
-_EPOCH_CACHE: dict[str, int] = {}
-
-def to_epoch(stamp: str) -> int:
-    """Converts an HDFS 'yymmddHHMMSS' stamp to epoch seconds"""
-    value = _EPOCH_CACHE.get(stamp)
-    if value is None:
-        yy, mo, dd, hh, mi, ss = (int(stamp[i:i + 2]) for i in range(0, 12, 2))
-        value = timegm((2000 + yy, mo, dd, hh, mi, ss, 0, 0, 0))
-        _EPOCH_CACHE[stamp] = value
-    return value
-
-
-def skeleton(message: str) -> str:
-    """Masks variable parts so unmatched lines can be grouped into readable patterns."""
-    message = BLOCK_ID_RE.sub("blk_<*>", message)
-    return re.sub(r"\d+(?:[.:]\d+)*", "<n>", message)
 
 
 def load_labels(path: Path) -> dict[str, str]:
