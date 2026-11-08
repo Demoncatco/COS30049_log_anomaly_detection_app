@@ -229,7 +229,7 @@ export default function UploadPage({ onOpenSession, refreshSignal, fileChecks = 
                 >
                   <div className="flex justify-between items-center gap-4 w-full">
                     {/* Long names wrap onto a second line instead of being cut off, so every file stays identifiable */}
-                    <span className="min-w-0 text-[28px] font-bold leading-tight whitespace-normal break-words">{withLineBreaks(displayName)}</span>
+                    <span className="min-w-0 text-[20px] font-bold leading-tight whitespace-normal break-words">{withLineBreaks(displayName)}</span>
                     <span className={`text-[18px] shrink-0 ${tone === 'neutral' ? 'text-txt-muted' : 'opacity-90'}`}>
                       {text}
                     </span>
