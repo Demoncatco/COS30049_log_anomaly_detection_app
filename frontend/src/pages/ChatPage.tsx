@@ -85,6 +85,7 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
   // When the user starts typing /explain, look up flagged blocks in the log files (results are cached by the backend)
   const firstWord = inputVal.trimStart().split(/\s+/)[0]
   const isExplaining = findCommand(firstWord)?.tool === 'explain_session'
+  const isSearching = findCommand(firstWord)?.tool === 'search_logs'
   useEffect(() => {
     if (!isExplaining) return
     const targets = (scopeFile && logFiles.includes(scopeFile) ? [scopeFile] : logFiles).slice(0, 5)
@@ -176,6 +177,8 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
       e.preventDefault()
       setActiveIndex((highlighted - 1 + choosable.length) % choosable.length)
     } else if (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey)) {
+      // In /search the file name is optional, so Enter sends the words as typed. Tab still fills in a file name.
+      if (e.key === 'Enter' && isSearching && highlightedSuggestion?.kind === 'file') return
       e.preventDefault()
       if (highlightedSuggestion) pickSuggestion(highlightedSuggestion)
     }

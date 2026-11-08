@@ -189,7 +189,7 @@ export function parseCommand(input: string, knownFiles: string[], scopeFile?: st
         file = resolved
         words = rest.slice(0, -1)
       }
-      const query = words.join(' ').trim()
+      const query = words.join(' ').replace(/[{}]/g, ' ').replace(/\s+/g, ' ').trim()
       if (!query) return { ok: false, message: `Add what to look for, for example: ${command.example}` }
       if (query.length > MAX_SEARCH_LENGTH) {
         return { ok: false, message: `That's too long to search for. Keep it under ${MAX_SEARCH_LENGTH} characters.` }
@@ -347,7 +347,7 @@ export function getSuggestions(input: string, ctx: SuggestionContext): Suggestio
     return [{ id: 'hint-search', kind: 'hint', label: 'Type the words to look for, e.g. failed to delete block. You can add a .log file name at the end.' }]
   }
   if (before.length > 0 && needle.length >= 2) {
-    return fileSuggestions('search only this file').filter((s) => s.label.toLowerCase().startsWith(needle))
+    return fileSuggestions('press Tab to search only this file').filter((s) => s.label.toLowerCase().startsWith(needle))
   }
   return []
 }
