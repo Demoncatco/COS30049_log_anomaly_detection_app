@@ -15,6 +15,8 @@ export interface ChatMessage {
   role: 'user' | 'assistant' | 'error';
   content: string;
   modelSource?: string;
+  // What was actually sent to the backend, when it differs from what the user sees (e.g. slash commands)
+  sentContent?: string;
 }
 
 // Generates a unique tracking key for user messages and assistant reply cards
@@ -56,9 +58,12 @@ export function useChatStream() {
   };
 
   // Submits the prompt to the backend and loops over the incoming live token stream
-  const sendMessage = async (userMessage: string) => {
+  // userMessage is sent to the backend. displayText (optional) is what the user's chat bubble shows,
+  // so a slash command like "/check file.log" stays readable while the full request goes to the router.
+  const sendMessage = async (userMessage: string, displayText?: string) => {
     const query = userMessage.trim();
     if (!query) return;
+    const shownText = displayText?.trim() || query;
 
     // Halt any leftover active stream processes before launching a new one
     if (abortControllerRef.current) {
@@ -74,7 +79,7 @@ export function useChatStream() {
     // Optimistically push the user's prompt text and an empty initial response card into the chat log
     setChatHistory((prev) => [
       ...prev,
-      { id: userMessageId, role: 'user', content: query },
+      { id: userMessageId, role: 'user', content: shownText, sentContent: query },
       { id: currentAssistantId, role: 'assistant', content: '', modelSource: 'router' }
     ]);
 
@@ -93,7 +98,8 @@ export function useChatStream() {
     const sanitizedHistory = chatHistory.length > 0 
       ? chatHistory
           .filter(msg => msg.content && msg.content.trim() !== '' && msg.role !== 'error')
-          .map(msg => ({ role: msg.role, content: msg.content }))
+          // Send the full request the backend saw earlier, not the short text shown in the bubble
+          .map(msg => ({ role: msg.role, content: msg.sentContent ?? msg.content }))
       : [];
 
     try {

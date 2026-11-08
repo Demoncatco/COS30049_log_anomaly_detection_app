@@ -12,6 +12,7 @@ import { DropdownMenu, Button, AlertCard, CodeBlock, ChatInputBar } from '../com
 import { useChatStream } from '../hooks/useChatStream'
 import { searchSessions } from '../services/api'
 import type { QueueItem } from '../lib/types'
+import { buildCommandMessage, buildScopedQuestion, isSlashCommand, parseCommand, LOG_FILE_PATTERN } from '../lib/slashCommands'
 
 interface ChatPageProps {
   refreshSignal: number
@@ -23,6 +24,8 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
   const [inputVal, setInputVal] = useState('')
   const [sessions, setSessions] = useState<QueueItem[]>([])
   const [scopeId, setScopeId] = useState('all')
+  // Short message under the input when a command can't be sent
+  const [commandHint, setCommandHint] = useState<string | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
   // Fetch updated log files catalog to track which data blocks remain available for conversation
@@ -57,53 +60,41 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
       })
   ]
 
+  // Log files the assistant's tools can use (stored .log files with a name the router accepts)
+  const logFiles = sessions
+    .filter((s) => !!(s as any).uuid)
+    .map((s) => s.file_path || (s as any).relative_file_path || '')
+    .filter((path) => LOG_FILE_PATTERN.test(path))
+
+  // Just keep what the user types; commands are only turned into requests when sent
   const handleInputChange = (value: string) => {
-    // Intercept inline text patterns to inject explicit macro templates instantly
-    if (value === '/list') {
-      setInputVal('List all processing session blocks discovered in this log target.')
-      return
-    }
-    if (value === '/anomalies') {
-      setInputVal('Show me the high-priority anomaly findings and critical log alerts.')
-      return
-    }
-    if (value === '/clear') {
-      setInputVal('Confirm everything looks clear or if there are suspect security events.')
-      return
-    }
     setInputVal(value)
+    if (commandHint) setCommandHint(null)
   }
 
   const handleSend = () => {
     const text = inputVal.trim()
     if (!text || isSending) return
-    
-    // Find the chosen path file signature inside our workspace collections
-    const scoped = sessions.find((s) => {
-      const pathKey = s.file_path || (s as any).relative_file_path || '';
-      return pathKey === scopeId;
-    })
-    
-    if (scoped) {
-      const targetPath = scoped.file_path || (scoped as any).relative_file_path || '';
-      const displayName = (scoped as any).file_name || targetPath.split('/').pop() || 'Log Target';
-      
-      // Pre-selection of tools and pre-fill of arguments for routing model
-      // Forces the router reasoning trace to anchor parameters explicitly to the required keys
-      const systemContextPrefix = 
-        `[INSTRUCTION: TARGET_WORKSPACE_CONTEXT]\n` +
-        `- target_tool_parameter: relative_file_path\n` +
-        `- relative_file_path: "${targetPath}"\n` +
-        `- file_display_name: "${displayName}"\n` +
-        `[USER PROMPT]: ${text}`;
-        
-      sendMessage(systemContextPrefix)
+    const scopeFile = scopeId !== 'all' ? scopeId : undefined
+
+    if (isSlashCommand(text)) {
+      // Check the command first, so a mistake gets a clear hint instead of a confused answer
+      const parsed = parseCommand(text, logFiles, scopeFile)
+      if (!parsed.ok) {
+        setCommandHint(parsed.message)
+        return
+      }
+      // The bubble shows what the user typed; the backend gets the full request with the exact tool call
+      sendMessage(buildCommandMessage(parsed.value), text)
+    } else if (scopeFile) {
+      // A normal question about the file picked in "Ask about"
+      sendMessage(buildScopedQuestion(text, scopeFile), text)
     } else {
-      // General broad questions use standard system prompt pathways
       sendMessage(text)
     }
-    
+
     setInputVal('')
+    setCommandHint(null)
   }
 
   return (
@@ -145,7 +136,7 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
             <p className="text-[32px] font-bold text-txt-primary">Ask Anomalous about your log files</p>
             <p className="max-w-[560px] text-[20px] text-txt-muted leading-relaxed">
               Pick a log file above to ask about that file, or leave it on "All log files" for a general question.
-              Type /list or /anomalies for quick questions.
+              Type / to see quick commands, like /check to look for anomalies.
             </p>
           </div>
         ) : (
@@ -236,8 +227,12 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
             onSend={handleSend}
             isProcessing={isSending}
             onAbort={abortGeneration}
-            placeholder={isSending ? 'Writing the answer...' : 'Ask a question, or type /list or /anomalies...'}
+            placeholder={isSending ? 'Writing the answer...' : 'Ask a question, or type / for commands...'}
           />
+          {/* Explains why a command wasn't sent, and how to fix it */}
+          {commandHint && (
+            <p role="alert" className="mt-2 px-1 text-[16px] text-[var(--status-error)]">{commandHint}</p>
+          )}
         </div>
       </div>
     
