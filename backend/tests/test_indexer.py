@@ -249,7 +249,7 @@ def test_search_without_embedder_is_503(client):
     client.app.state.context = None
     res = client.get("/api/logs/search", params={"q": "anything"})
     assert res.status_code == 503
-    assert res.json()["detail"]["error_code"] == "VECTOR_SEARCH_UNAVAILABLE"
+    assert res.json()["error_code"] == "VECTOR_SEARCH_UNAVAILABLE"
 
 
 def test_index_endpoint_returns_503_when_busy(client, vault):
@@ -262,7 +262,7 @@ def test_index_endpoint_returns_503_when_busy(client, vault):
     client.app.state.indexer = BusyIndexer()
     res = client.post("/api/logs/index", json={"relative_file_path": "a.log"})
     assert res.status_code == 503 and res.headers["retry-after"] == "5"
-    assert res.json()["detail"]["error_code"] == "INDEXER_BUSY"
+    assert res.json()["error_code"] == "INDEXER_BUSY"
 
 
 def test_openapi_documents_examples(client):

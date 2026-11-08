@@ -1,6 +1,8 @@
 # API route manager processing structured log workspace transactions.
 # Enforces complete data-layer vocabulary uniformity across the local stack.
 
+import base64
+import binascii
 import os
 import time
 import logging
@@ -42,13 +44,13 @@ class FrontendLogSavePayload(BaseModel):
 # ============================================================================
 
 class ErrorDetail(BaseModel):
-    """Error body used by the search and index endpoints (inside FastAPI's `detail`)."""
+    """Error body used by the search and index endpoints."""
     error_code: str
     message: str
 
 
-class ErrorEnvelope(BaseModel):
-    detail: ErrorDetail
+class ErrorEnvelope(ErrorDetail):
+    """Every error response is this flat shape (see core/errors.py)."""
 
 
 class LogSearchParams(BaseModel):
@@ -277,11 +279,21 @@ async def save_raw_log(payload: FrontendLogSavePayload):
             if "," in base64_data:
                 base64_data = base64_data.split(",")[1]
                 
-            binary_buffer = base64.b64decode(base64_data)
-        except Exception as exc:
-            raise HTTPException(status_code=400, detail={
-                "error_code": "MALFORMED_BINARY_PAYLOAD",
-                "message": f"Compressed transmission payload is not a valid Base64 string: {str(exc)}"
+            binary_buffer = base64.b64decode(base64_data, validate=True)
+        except (binascii.Error, ValueError):
+            # Text sent under an archive name is a type mismatch, not just a bad request
+            raise HTTPException(status_code=415, detail={
+                "error_code": "NOT_AN_ARCHIVE",
+                "message": "The content is not a valid compressed file for its .gz or .zip name."
+            })
+
+        # Check the decoded bytes really are the archive type the file name claims, so a file
+        # renamed to .gz or .zip cannot reach the vault and the decompressing reader
+        expected_magic = (b"\x1f\x8b",) if lower_path.endswith(".gz") else (b"PK\x03\x04", b"PK\x05\x06")
+        if not binary_buffer.startswith(expected_magic):
+            raise HTTPException(status_code=415, detail={
+                "error_code": "NOT_AN_ARCHIVE",
+                "message": "The content does not match its file type (expected a real .gz or .zip archive)."
             })
 
         try:

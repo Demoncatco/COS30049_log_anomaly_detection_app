@@ -1,0 +1,500 @@
+<30>1 2026-10-06T10:29:33.000Z edge-router-01 kernel 7333 EVNT_8689 - bpf: Simple network filter engine attached to device eth0 successfully
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 sudo 704 EVNT_2543 - msmith : TTY=pts/0 ; PWD=/home/msmith ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 kernel 5353 EVNT_1940 - bpf: Simple network filter engine attached to device eth0 successfully
+<13>1 2026-10-06T10:29:33.000Z srv-prod-db01 crond 9656 EVNT_8333 - pam_unix(cron:session): session opened for user root by (uid=0)
+<85>1 2026-10-06T10:29:33.000Z core-switch-02 crond 8661 EVNT_8145 - pam_unix(cron:session): session opened for user root by (uid=0)
+<86>1 2026-10-06T10:29:33.000Z core-switch-02 sshd 2357 EVNT_8976 - Connection closed by authenticating user msmith 192.168.1.134 port 41513 [preauth]
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 dhcpd 3161 EVNT_4167 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<13>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 2596 EVNT_4598 - rkumar : TTY=pts/0 ; PWD=/home/rkumar ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 2812 EVNT_5352 - Time has been successfully synchronized with the global NTP pool network server.
+<30>1 2026-10-06T10:29:33.000Z fw-gateway-hq dhcpd 9090 EVNT_8029 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<30>1 2026-10-06T10:29:33.000Z edge-router-01 dhcpd 6940 EVNT_1959 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<85>1 2026-10-06T10:29:33.000Z fw-gateway-hq sshd 3275 EVNT_9064 - Connection closed by authenticating user alink 192.168.1.56 port 52168 [preauth]
+<30>1 2026-10-06T10:29:33.000Z fw-gateway-hq systemd 9595 EVNT_4609 - Time has been successfully synchronized with the global NTP pool network server.
+<29>1 2026-10-06T10:29:33.000Z edge-router-01 sudo 7601 EVNT_1042 - tlee : TTY=pts/0 ; PWD=/home/tlee ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<85>1 2026-10-06T10:29:33.000Z core-switch-02 sudo 9172 EVNT_5663 - bwilson : TTY=pts/0 ; PWD=/home/bwilson ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 sudo 3361 EVNT_4774 - bwilson : TTY=pts/0 ; PWD=/home/bwilson ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<29>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 1132 EVNT_1073 - Time has been successfully synchronized with the global NTP pool network server.
+<13>1 2026-10-06T10:29:33.000Z fw-gateway-hq sudo 3968 EVNT_3406 - rkumar : TTY=pts/0 ; PWD=/home/rkumar ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<85>1 2026-10-06T10:29:33.000Z srv-prod-web01 crond 5715 EVNT_3325 - pam_unix(cron:session): session opened for user root by (uid=0)
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 kernel 1824 EVNT_1070 - bpf: Simple network filter engine attached to device eth0 successfully
+<30>1 2026-10-06T10:29:33.000Z srv-prod-db01 dhcpd 3447 EVNT_1964 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<13>1 2026-10-06T10:29:33.000Z core-switch-02 dhcpd 3802 EVNT_3877 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 sudo 4354 EVNT_9372 - alink : TTY=pts/0 ; PWD=/home/alink ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<30>1 2026-10-06T10:29:33.000Z core-switch-02 sudo 2318 EVNT_8119 - tlee : TTY=pts/0 ; PWD=/home/tlee ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 dhcpd 5006 EVNT_5163 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<85>1 2026-10-06T10:29:33.000Z fw-gateway-hq sudo 3128 EVNT_5575 - alink : TTY=pts/0 ; PWD=/home/alink ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<29>1 2026-10-06T10:29:33.000Z srv-prod-db01 dhcpd 8138 EVNT_7398 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 sudo 8646 EVNT_1184 - msmith : TTY=pts/0 ; PWD=/home/msmith ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<86>1 2026-10-06T10:29:33.000Z srv-prod-web01 crond 3742 EVNT_2034 - pam_unix(cron:session): session opened for user root by (uid=0)
+<30>1 2026-10-06T10:29:33.000Z edge-router-01 sshd 2856 EVNT_9152 - Connection closed by authenticating user alink 192.168.1.162 port 39738 [preauth]
+<86>1 2026-10-06T10:29:33.000Z srv-prod-web01 sshd 7797 EVNT_8077 - Connection closed by authenticating user kgarcia 192.168.1.155 port 35317 [preauth]
+<13>1 2026-10-06T10:29:33.000Z core-switch-02 systemd 6298 EVNT_8587 - Time has been successfully synchronized with the global NTP pool network server.
+<30>1 2026-10-06T10:29:33.000Z edge-router-01 sshd 5792 EVNT_7415 - Connection closed by authenticating user alink 192.168.1.190 port 43454 [preauth]
+<13>1 2026-10-06T10:29:33.000Z srv-prod-web01 kernel 8676 EVNT_5513 - bpf: Simple network filter engine attached to device eth0 successfully
+<86>1 2026-10-06T10:29:33.000Z core-switch-02 crond 4847 EVNT_3190 - pam_unix(cron:session): session opened for user root by (uid=0)
+<29>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 9785 EVNT_2171 - msmith : TTY=pts/0 ; PWD=/home/msmith ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<13>1 2026-10-06T10:29:33.000Z core-switch-02 systemd 2981 EVNT_4165 - Time has been successfully synchronized with the global NTP pool network server.
+<85>1 2026-10-06T10:29:33.000Z fw-gateway-hq kernel 257 EVNT_8966 - bpf: Simple network filter engine attached to device eth0 successfully
+<29>1 2026-10-06T10:29:33.000Z srv-prod-db01 dhcpd 3932 EVNT_7010 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<29>1 2026-10-06T10:29:33.000Z fw-gateway-hq systemd 9679 EVNT_2054 - Time has been successfully synchronized with the global NTP pool network server.
+<30>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 4085 EVNT_3083 - Time has been successfully synchronized with the global NTP pool network server.
+<85>1 2026-10-06T10:29:33.000Z fw-gateway-hq dhcpd 6208 EVNT_5068 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<86>1 2026-10-06T10:29:33.000Z core-switch-02 kernel 5841 EVNT_9816 - bpf: Simple network filter engine attached to device eth0 successfully
+<86>1 2026-10-06T10:29:33.000Z core-switch-02 crond 7331 EVNT_3152 - pam_unix(cron:session): session opened for user root by (uid=0)
+<30>1 2026-10-06T10:29:33.000Z edge-router-01 sshd 9828 EVNT_4427 - Connection closed by authenticating user msmith 10.0.0.123 port 34665 [preauth]
+<86>1 2026-10-06T10:29:33.000Z srv-prod-web01 dhcpd 3137 EVNT_4586 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 sshd 8775 EVNT_4587 - Connection closed by authenticating user anon_guest 192.168.1.73 port 55858 [preauth]
+<85>1 2026-10-06T10:29:33.000Z srv-prod-db01 crond 2988 EVNT_4829 - pam_unix(cron:session): session opened for user root by (uid=0)
+<30>1 2026-10-06T10:29:33.000Z core-switch-02 kernel 2454 EVNT_5049 - bpf: Simple network filter engine attached to device eth0 successfully
+<13>1 2026-10-06T10:29:33.000Z srv-prod-db01 sshd 1418 EVNT_1621 - Connection closed by authenticating user msmith 10.0.0.50 port 53667 [preauth]
+<85>1 2026-10-06T10:29:33.000Z srv-prod-db01 crond 5201 EVNT_7396 - pam_unix(cron:session): session opened for user root by (uid=0)
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 sudo 7670 EVNT_3650 - alink : TTY=pts/0 ; PWD=/home/alink ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<86>1 2026-10-06T10:29:33.000Z core-switch-02 dhcpd 3920 EVNT_9090 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<85>1 2026-10-06T10:29:33.000Z srv-prod-web01 kernel 1046 EVNT_4633 - bpf: Simple network filter engine attached to device eth0 successfully
+<13>1 2026-10-06T10:29:33.000Z srv-prod-web01 sshd 1124 EVNT_5912 - Connection closed by authenticating user rkumar 10.0.0.143 port 56087 [preauth]
+<85>1 2026-10-06T10:29:33.000Z fw-gateway-hq sudo 7790 EVNT_2075 - alink : TTY=pts/0 ; PWD=/home/alink ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<86>1 2026-10-06T10:29:33.000Z core-switch-02 dhcpd 7260 EVNT_7332 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 sudo 5659 EVNT_4674 - kgarcia : TTY=pts/0 ; PWD=/home/kgarcia ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<13>1 2026-10-06T10:29:33.000Z fw-gateway-hq crond 9984 EVNT_9820 - pam_unix(cron:session): session opened for user root by (uid=0)
+<86>1 2026-10-06T10:29:33.000Z fw-gateway-hq crond 996 EVNT_2308 - pam_unix(cron:session): session opened for user root by (uid=0)
+<86>1 2026-10-06T10:29:33.000Z srv-prod-db01 dhcpd 7092 EVNT_2661 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 kernel 2137 EVNT_7245 - bpf: Simple network filter engine attached to device eth0 successfully
+<85>1 2026-10-06T10:29:33.000Z srv-prod-web01 kernel 9847 EVNT_1336 - bpf: Simple network filter engine attached to device eth0 successfully
+<30>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 8112 EVNT_9767 - anon_guest : TTY=pts/0 ; PWD=/home/anon_guest ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 systemd 2076 EVNT_6688 - Time has been successfully synchronized with the global NTP pool network server.
+<85>1 2026-10-06T10:29:33.000Z core-switch-02 sshd 1934 EVNT_3749 - Connection closed by authenticating user alink 10.0.0.83 port 52532 [preauth]
+<86>1 2026-10-06T10:29:33.000Z fw-gateway-hq systemd 5972 EVNT_8978 - Time has been successfully synchronized with the global NTP pool network server.
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 dhcpd 4101 EVNT_1357 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 9676 EVNT_8946 - Time has been successfully synchronized with the global NTP pool network server.
+<86>1 2026-10-06T10:29:33.000Z core-switch-02 crond 4777 EVNT_1995 - pam_unix(cron:session): session opened for user root by (uid=0)
+<85>1 2026-10-06T10:29:33.000Z core-switch-02 sshd 6890 EVNT_6518 - Connection closed by authenticating user tlee 192.168.1.74 port 45705 [preauth]
+<13>1 2026-10-06T10:29:33.000Z srv-prod-web01 sshd 2162 EVNT_2932 - Connection closed by authenticating user anon_guest 192.168.1.57 port 59468 [preauth]
+<85>1 2026-10-06T10:29:33.000Z core-switch-02 sshd 652 EVNT_8353 - Connection closed by authenticating user rkumar 10.0.0.32 port 60446 [preauth]
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 dhcpd 7933 EVNT_4129 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<85>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 7016 EVNT_9744 - anon_guest : TTY=pts/0 ; PWD=/home/anon_guest ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 dhcpd 7456 EVNT_7269 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<13>1 2026-10-06T10:29:33.000Z srv-prod-web01 sshd 1020 EVNT_9229 - Connection closed by authenticating user bwilson 192.168.1.52 port 48358 [preauth]
+<13>1 2026-10-06T10:29:33.000Z fw-gateway-hq sudo 5871 EVNT_2183 - msmith : TTY=pts/0 ; PWD=/home/msmith ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<85>1 2026-10-06T10:29:33.000Z srv-prod-db01 kernel 7998 EVNT_1309 - bpf: Simple network filter engine attached to device eth0 successfully
+<86>1 2026-10-06T10:29:33.000Z srv-prod-web01 systemd 9428 EVNT_1330 - Time has been successfully synchronized with the global NTP pool network server.
+<29>1 2026-10-06T10:29:33.000Z edge-router-01 sshd 4181 EVNT_6888 - Connection closed by authenticating user alink 192.168.1.190 port 59940 [preauth]
+<86>1 2026-10-06T10:29:33.000Z core-switch-02 kernel 7682 EVNT_3436 - bpf: Simple network filter engine attached to device eth0 successfully
+<86>1 2026-10-06T10:29:33.000Z core-switch-02 sshd 8504 EVNT_7290 - Connection closed by authenticating user tlee 192.168.1.225 port 34557 [preauth]
+<29>1 2026-10-06T10:29:33.000Z edge-router-01 crond 3662 EVNT_3231 - pam_unix(cron:session): session opened for user root by (uid=0)
+<86>1 2026-10-06T10:29:33.000Z srv-prod-db01 sshd 8200 EVNT_4825 - Connection closed by authenticating user rkumar 192.168.1.165 port 33248 [preauth]
+<85>1 2026-10-06T10:29:33.000Z fw-gateway-hq systemd 127 EVNT_1894 - Time has been successfully synchronized with the global NTP pool network server.
+<29>1 2026-10-06T10:29:33.000Z fw-gateway-hq sudo 915 EVNT_8184 - alink : TTY=pts/0 ; PWD=/home/alink ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<13>1 2026-10-06T10:29:33.000Z srv-prod-web01 crond 7319 EVNT_5730 - pam_unix(cron:session): session opened for user root by (uid=0)
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 5303 EVNT_6125 - Time has been successfully synchronized with the global NTP pool network server.
+<29>1 2026-10-06T10:29:33.000Z fw-gateway-hq crond 1190 EVNT_6058 - pam_unix(cron:session): session opened for user root by (uid=0)
+<86>1 2026-10-06T10:29:33.000Z fw-gateway-hq kernel 9295 EVNT_1658 - bpf: Simple network filter engine attached to device eth0 successfully
+<86>1 2026-10-06T10:29:33.000Z core-switch-02 crond 653 EVNT_2417 - pam_unix(cron:session): session opened for user root by (uid=0)
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 sshd 5039 EVNT_1739 - Connection closed by authenticating user tlee 192.168.1.75 port 51408 [preauth]
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 dhcpd 6499 EVNT_3243 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<30>1 2026-10-06T10:29:33.000Z edge-router-01 dhcpd 4820 EVNT_6661 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<29>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 8950 EVNT_8542 - Time has been successfully synchronized with the global NTP pool network server.
+<13>1 2026-10-06T10:29:33.000Z srv-prod-db01 dhcpd 1884 EVNT_6949 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<13>1 2026-10-06T10:29:33.000Z srv-prod-web01 sshd 4551 EVNT_2262 - Connection closed by authenticating user bwilson 192.168.1.77 port 44590 [preauth]
+<29>1 2026-10-06T10:29:33.000Z srv-prod-db01 systemd 2600 EVNT_7726 - Time has been successfully synchronized with the global NTP pool network server.
+<13>1 2026-10-06T10:29:33.000Z srv-prod-web01 crond 5993 EVNT_5721 - pam_unix(cron:session): session opened for user root by (uid=0)
+<13>1 2026-10-06T10:29:33.000Z fw-gateway-hq crond 9183 EVNT_1548 - pam_unix(cron:session): session opened for user root by (uid=0)
+<30>1 2026-10-06T10:29:33.000Z core-switch-02 systemd 2229 EVNT_1701 - Time has been successfully synchronized with the global NTP pool network server.
+<29>1 2026-10-06T10:29:33.000Z edge-router-01 kernel 2940 EVNT_6801 - bpf: Simple network filter engine attached to device eth0 successfully
+<85>1 2026-10-06T10:29:33.000Z core-switch-02 systemd 6549 EVNT_8168 - Time has been successfully synchronized with the global NTP pool network server.
+<86>1 2026-10-06T10:29:33.000Z fw-gateway-hq sudo 4312 EVNT_4253 - jdoe : TTY=pts/0 ; PWD=/home/jdoe ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<85>1 2026-10-06T10:29:33.000Z fw-gateway-hq dhcpd 3181 EVNT_4542 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<30>1 2026-10-06T10:29:33.000Z core-switch-02 sudo 1728 EVNT_3721 - bwilson : TTY=pts/0 ; PWD=/home/bwilson ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<30>1 2026-10-06T10:29:33.000Z fw-gateway-hq kernel 2943 EVNT_5951 - bpf: Simple network filter engine attached to device eth0 successfully
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 dhcpd 9886 EVNT_2185 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<85>1 2026-10-06T10:29:33.000Z srv-prod-db01 sshd 6391 EVNT_2601 - Connection closed by authenticating user kgarcia 10.0.0.87 port 42338 [preauth]
+<85>1 2026-10-06T10:29:33.000Z fw-gateway-hq sudo 4023 EVNT_9681 - jdoe : TTY=pts/0 ; PWD=/home/jdoe ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 crond 481 EVNT_8500 - pam_unix(cron:session): session opened for user root by (uid=0)
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 3984 EVNT_6200 - Time has been successfully synchronized with the global NTP pool network server.
+<13>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 9779 EVNT_4768 - tlee : TTY=pts/0 ; PWD=/home/tlee ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<85>1 2026-10-06T10:29:33.000Z core-switch-02 systemd 8815 EVNT_2528 - Time has been successfully synchronized with the global NTP pool network server.
+<13>1 2026-10-06T10:29:33.000Z fw-gateway-hq systemd 9317 EVNT_8440 - Time has been successfully synchronized with the global NTP pool network server.
+<86>1 2026-10-06T10:29:33.000Z srv-prod-db01 systemd 8630 EVNT_4102 - Time has been successfully synchronized with the global NTP pool network server.
+<13>1 2026-10-06T10:29:33.000Z core-switch-02 sudo 9167 EVNT_7855 - anon_guest : TTY=pts/0 ; PWD=/home/anon_guest ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<13>1 2026-10-06T10:29:33.000Z srv-prod-web01 sudo 4390 EVNT_3728 - kgarcia : TTY=pts/0 ; PWD=/home/kgarcia ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<29>1 2026-10-06T10:29:33.000Z core-switch-02 sudo 213 EVNT_7785 - jdoe : TTY=pts/0 ; PWD=/home/jdoe ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 dhcpd 8074 EVNT_9972 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<85>1 2026-10-06T10:29:33.000Z srv-prod-db01 kernel 6236 EVNT_2146 - bpf: Simple network filter engine attached to device eth0 successfully
+<30>1 2026-10-06T10:29:33.000Z srv-prod-db01 crond 5582 EVNT_4572 - pam_unix(cron:session): session opened for user root by (uid=0)
+<13>1 2026-10-06T10:29:33.000Z fw-gateway-hq crond 3816 EVNT_6301 - pam_unix(cron:session): session opened for user root by (uid=0)
+<86>1 2026-10-06T10:29:33.000Z core-switch-02 sshd 9450 EVNT_8387 - Connection closed by authenticating user jdoe 10.0.0.143 port 40454 [preauth]
+<30>1 2026-10-06T10:29:33.000Z edge-router-01 crond 528 EVNT_7075 - pam_unix(cron:session): session opened for user root by (uid=0)
+<29>1 2026-10-06T10:29:33.000Z fw-gateway-hq crond 7456 EVNT_6152 - pam_unix(cron:session): session opened for user root by (uid=0)
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 sshd 416 EVNT_6620 - Connection closed by authenticating user bwilson 192.168.1.53 port 57233 [preauth]
+<29>1 2026-10-06T10:29:33.000Z srv-prod-db01 dhcpd 7733 EVNT_5925 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<29>1 2026-10-06T10:29:33.000Z fw-gateway-hq sshd 2343 EVNT_6246 - Connection closed by authenticating user kgarcia 192.168.1.51 port 56562 [preauth]
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 systemd 5521 EVNT_4778 - Time has been successfully synchronized with the global NTP pool network server.
+<86>1 2026-10-06T10:29:33.000Z fw-gateway-hq kernel 1630 EVNT_1673 - bpf: Simple network filter engine attached to device eth0 successfully
+<85>1 2026-10-06T10:29:33.000Z fw-gateway-hq systemd 9844 EVNT_8435 - Time has been successfully synchronized with the global NTP pool network server.
+<30>1 2026-10-06T10:29:33.000Z core-switch-02 systemd 4176 EVNT_2023 - Time has been successfully synchronized with the global NTP pool network server.
+<85>1 2026-10-06T10:29:33.000Z srv-prod-db01 crond 8122 EVNT_2783 - pam_unix(cron:session): session opened for user root by (uid=0)
+<13>1 2026-10-06T10:29:33.000Z core-switch-02 systemd 1218 EVNT_8710 - Time has been successfully synchronized with the global NTP pool network server.
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 kernel 2471 EVNT_9836 - bpf: Simple network filter engine attached to device eth0 successfully
+<30>1 2026-10-06T10:29:33.000Z srv-prod-db01 crond 2659 EVNT_8479 - pam_unix(cron:session): session opened for user root by (uid=0)
+<86>1 2026-10-06T10:29:33.000Z srv-prod-db01 kernel 1027 EVNT_7747 - bpf: Simple network filter engine attached to device eth0 successfully
+<86>1 2026-10-06T10:29:33.000Z fw-gateway-hq crond 3541 EVNT_4380 - pam_unix(cron:session): session opened for user root by (uid=0)
+<29>1 2026-10-06T10:29:33.000Z core-switch-02 crond 8751 EVNT_8362 - pam_unix(cron:session): session opened for user root by (uid=0)
+<30>1 2026-10-06T10:29:33.000Z srv-prod-db01 kernel 9324 EVNT_4232 - bpf: Simple network filter engine attached to device eth0 successfully
+<29>1 2026-10-06T10:29:33.000Z core-switch-02 crond 8567 EVNT_6103 - pam_unix(cron:session): session opened for user root by (uid=0)
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 9538 EVNT_8909 - Time has been successfully synchronized with the global NTP pool network server.
+<13>1 2026-10-06T10:29:33.000Z fw-gateway-hq crond 3606 EVNT_9139 - pam_unix(cron:session): session opened for user root by (uid=0)
+<13>1 2026-10-06T10:29:33.000Z srv-prod-db01 systemd 4903 EVNT_6071 - Time has been successfully synchronized with the global NTP pool network server.
+<86>1 2026-10-06T10:29:33.000Z core-switch-02 crond 1324 EVNT_8562 - pam_unix(cron:session): session opened for user root by (uid=0)
+<85>1 2026-10-06T10:29:33.000Z srv-prod-web01 systemd 235 EVNT_8909 - Time has been successfully synchronized with the global NTP pool network server.
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 crond 7715 EVNT_1553 - pam_unix(cron:session): session opened for user root by (uid=0)
+<30>1 2026-10-06T10:29:33.000Z fw-gateway-hq crond 8925 EVNT_3891 - pam_unix(cron:session): session opened for user root by (uid=0)
+<30>1 2026-10-06T10:29:33.000Z srv-prod-db01 systemd 7520 EVNT_8293 - Time has been successfully synchronized with the global NTP pool network server.
+<29>1 2026-10-06T10:29:33.000Z core-switch-02 crond 7966 EVNT_3741 - pam_unix(cron:session): session opened for user root by (uid=0)
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 systemd 9433 EVNT_9331 - Time has been successfully synchronized with the global NTP pool network server.
+<30>1 2026-10-06T10:29:33.000Z srv-prod-db01 crond 3937 EVNT_4410 - pam_unix(cron:session): session opened for user root by (uid=0)
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 sshd 5362 EVNT_8342 - Connection closed by authenticating user msmith 192.168.1.220 port 47546 [preauth]
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 crond 9634 EVNT_5073 - pam_unix(cron:session): session opened for user root by (uid=0)
+<85>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 8854 EVNT_1831 - rkumar : TTY=pts/0 ; PWD=/home/rkumar ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<13>1 2026-10-06T10:29:33.000Z core-switch-02 kernel 5437 EVNT_5079 - bpf: Simple network filter engine attached to device eth0 successfully
+<85>1 2026-10-06T10:29:33.000Z core-switch-02 sshd 4415 EVNT_5712 - Connection closed by authenticating user anon_guest 10.0.0.23 port 56144 [preauth]
+<29>1 2026-10-06T10:29:33.000Z edge-router-01 sudo 9213 EVNT_7730 - alink : TTY=pts/0 ; PWD=/home/alink ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<13>1 2026-10-06T10:29:33.000Z srv-prod-db01 dhcpd 6438 EVNT_3837 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 kernel 1015 EVNT_5685 - bpf: Simple network filter engine attached to device eth0 successfully
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 sudo 181 EVNT_2721 - msmith : TTY=pts/0 ; PWD=/home/msmith ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<29>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 2044 EVNT_7574 - Time has been successfully synchronized with the global NTP pool network server.
+<85>1 2026-10-06T10:29:33.000Z srv-prod-db01 sshd 6826 EVNT_5596 - Connection closed by authenticating user rkumar 192.168.1.247 port 47456 [preauth]
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 sshd 9086 EVNT_6260 - Connection closed by authenticating user alink 192.168.1.87 port 56183 [preauth]
+<86>1 2026-10-06T10:29:33.000Z fw-gateway-hq crond 3310 EVNT_1259 - pam_unix(cron:session): session opened for user root by (uid=0)
+<85>1 2026-10-06T10:29:33.000Z srv-prod-db01 dhcpd 3434 EVNT_8579 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<30>1 2026-10-06T10:29:33.000Z core-switch-02 crond 1139 EVNT_2704 - pam_unix(cron:session): session opened for user root by (uid=0)
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 2358 EVNT_4136 - Time has been successfully synchronized with the global NTP pool network server.
+<85>1 2026-10-06T10:29:33.000Z fw-gateway-hq systemd 2066 EVNT_1935 - Time has been successfully synchronized with the global NTP pool network server.
+<85>1 2026-10-06T10:29:33.000Z core-switch-02 sshd 7322 EVNT_6919 - Connection closed by authenticating user rkumar 192.168.1.180 port 38589 [preauth]
+<29>1 2026-10-06T10:29:33.000Z edge-router-01 dhcpd 5028 EVNT_6199 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<13>1 2026-10-06T10:29:33.000Z core-switch-02 crond 4317 EVNT_6064 - pam_unix(cron:session): session opened for user root by (uid=0)
+<13>1 2026-10-06T10:29:33.000Z srv-prod-db01 sshd 4853 EVNT_2624 - Connection closed by authenticating user rkumar 192.168.1.204 port 57660 [preauth]
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 kernel 8684 EVNT_8948 - bpf: Simple network filter engine attached to device eth0 successfully
+<30>1 2026-10-06T10:29:33.000Z edge-router-01 dhcpd 2274 EVNT_7267 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<13>1 2026-10-06T10:29:33.000Z srv-prod-db01 kernel 2436 EVNT_9357 - bpf: Simple network filter engine attached to device eth0 successfully
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 systemd 4138 EVNT_9785 - Time has been successfully synchronized with the global NTP pool network server.
+<30>1 2026-10-06T10:29:33.000Z fw-gateway-hq sshd 381 EVNT_6735 - Connection closed by authenticating user rkumar 192.168.1.54 port 46323 [preauth]
+<30>1 2026-10-06T10:29:33.000Z fw-gateway-hq kernel 8482 EVNT_1963 - bpf: Simple network filter engine attached to device eth0 successfully
+<29>1 2026-10-06T10:29:33.000Z core-switch-02 crond 5314 EVNT_5728 - pam_unix(cron:session): session opened for user root by (uid=0)
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 dhcpd 2447 EVNT_3549 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<30>1 2026-10-06T10:29:33.000Z srv-prod-db01 systemd 3504 EVNT_8371 - Time has been successfully synchronized with the global NTP pool network server.
+<30>1 2026-10-06T10:29:33.000Z fw-gateway-hq systemd 8841 EVNT_6524 - Time has been successfully synchronized with the global NTP pool network server.
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 kernel 9736 EVNT_6178 - bpf: Simple network filter engine attached to device eth0 successfully
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 sshd 8280 EVNT_9784 - Connection closed by authenticating user rkumar 192.168.1.226 port 36492 [preauth]
+<30>1 2026-10-06T10:29:33.000Z core-switch-02 sshd 363 EVNT_3259 - Connection closed by authenticating user bwilson 10.0.0.94 port 46287 [preauth]
+<30>1 2026-10-06T10:29:33.000Z edge-router-01 crond 5617 EVNT_7130 - pam_unix(cron:session): session opened for user root by (uid=0)
+<13>1 2026-10-06T10:29:33.000Z core-switch-02 kernel 3589 EVNT_8599 - bpf: Simple network filter engine attached to device eth0 successfully
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 dhcpd 6032 EVNT_7873 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 crond 4244 EVNT_4588 - pam_unix(cron:session): session opened for user root by (uid=0)
+<30>1 2026-10-06T10:29:33.000Z edge-router-01 dhcpd 5824 EVNT_9903 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<13>1 2026-10-06T10:29:33.000Z fw-gateway-hq sudo 6054 EVNT_5936 - alink : TTY=pts/0 ; PWD=/home/alink ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<29>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 197 EVNT_1599 - Time has been successfully synchronized with the global NTP pool network server.
+<30>1 2026-10-06T10:29:33.000Z fw-gateway-hq kernel 2327 EVNT_1744 - bpf: Simple network filter engine attached to device eth0 successfully
+<85>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 7793 EVNT_5865 - rkumar : TTY=pts/0 ; PWD=/home/rkumar ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 crond 4814 EVNT_2331 - pam_unix(cron:session): session opened for user root by (uid=0)
+<29>1 2026-10-06T10:29:33.000Z fw-gateway-hq systemd 1425 EVNT_3905 - Time has been successfully synchronized with the global NTP pool network server.
+<13>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 914 EVNT_2999 - bwilson : TTY=pts/0 ; PWD=/home/bwilson ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<29>1 2026-10-06T10:29:33.000Z fw-gateway-hq sshd 3051 EVNT_1709 - Connection closed by authenticating user anon_guest 192.168.1.108 port 39246 [preauth]
+<29>1 2026-10-06T10:29:33.000Z srv-prod-db01 dhcpd 7574 EVNT_6250 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<86>1 2026-10-06T10:29:33.000Z srv-prod-web01 dhcpd 5647 EVNT_2794 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 sudo 2157 EVNT_1531 - tlee : TTY=pts/0 ; PWD=/home/tlee ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 sudo 7138 EVNT_7514 - kgarcia : TTY=pts/0 ; PWD=/home/kgarcia ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 dhcpd 3005 EVNT_5324 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<85>1 2026-10-06T10:29:33.000Z core-switch-02 dhcpd 9893 EVNT_5830 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<30>1 2026-10-06T10:29:33.000Z core-switch-02 sshd 5029 EVNT_8665 - Connection closed by authenticating user rkumar 192.168.1.10 port 43895 [preauth]
+<86>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 373 EVNT_8492 - jdoe : TTY=pts/0 ; PWD=/home/jdoe ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<13>1 2026-10-06T10:29:33.000Z core-switch-02 kernel 7243 EVNT_7453 - bpf: Simple network filter engine attached to device eth0 successfully
+<30>1 2026-10-06T10:29:33.000Z fw-gateway-hq systemd 7075 EVNT_7632 - Time has been successfully synchronized with the global NTP pool network server.
+<29>1 2026-10-06T10:29:33.000Z edge-router-01 sudo 3041 EVNT_9553 - jdoe : TTY=pts/0 ; PWD=/home/jdoe ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 dhcpd 2401 EVNT_4930 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<13>1 2026-10-06T10:29:33.000Z srv-prod-db01 dhcpd 2033 EVNT_8866 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<85>1 2026-10-06T10:29:33.000Z fw-gateway-hq crond 426 EVNT_4412 - pam_unix(cron:session): session opened for user root by (uid=0)
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 kernel 1607 EVNT_4275 - bpf: Simple network filter engine attached to device eth0 successfully
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 dhcpd 1223 EVNT_8333 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 dhcpd 827 EVNT_6087 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 sshd 6824 EVNT_6997 - Connection closed by authenticating user msmith 192.168.1.73 port 47265 [preauth]
+<30>1 2026-10-06T10:29:33.000Z core-switch-02 dhcpd 8896 EVNT_8330 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 2881 EVNT_8781 - Time has been successfully synchronized with the global NTP pool network server.
+<86>1 2026-10-06T10:29:33.000Z fw-gateway-hq sudo 1552 EVNT_5764 - tlee : TTY=pts/0 ; PWD=/home/tlee ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 dhcpd 106 EVNT_5823 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<29>1 2026-10-06T10:29:33.000Z fw-gateway-hq crond 6305 EVNT_3122 - pam_unix(cron:session): session opened for user root by (uid=0)
+<30>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 7525 EVNT_2455 - tlee : TTY=pts/0 ; PWD=/home/tlee ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 kernel 1442 EVNT_7718 - bpf: Simple network filter engine attached to device eth0 successfully
+<13>1 2026-10-06T10:29:33.000Z srv-prod-web01 sshd 701 EVNT_8103 - Connection closed by authenticating user kgarcia 192.168.1.29 port 58940 [preauth]
+<29>1 2026-10-06T10:29:33.000Z edge-router-01 dhcpd 6738 EVNT_5313 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 sudo 5247 EVNT_1359 - msmith : TTY=pts/0 ; PWD=/home/msmith ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 crond 7988 EVNT_5406 - pam_unix(cron:session): session opened for user root by (uid=0)
+<13>1 2026-10-06T10:29:33.000Z fw-gateway-hq systemd 5330 EVNT_9935 - Time has been successfully synchronized with the global NTP pool network server.
+<85>1 2026-10-06T10:29:33.000Z core-switch-02 dhcpd 137 EVNT_1428 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<29>1 2026-10-06T10:29:33.000Z fw-gateway-hq kernel 2227 EVNT_6882 - bpf: Simple network filter engine attached to device eth0 successfully
+<13>1 2026-10-06T10:29:33.000Z srv-prod-web01 crond 5861 EVNT_5623 - pam_unix(cron:session): session opened for user root by (uid=0)
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 crond 4139 EVNT_3221 - pam_unix(cron:session): session opened for user root by (uid=0)
+<13>1 2026-10-06T10:29:33.000Z fw-gateway-hq kernel 359 EVNT_7867 - bpf: Simple network filter engine attached to device eth0 successfully
+<86>1 2026-10-06T10:29:33.000Z srv-prod-web01 kernel 5766 EVNT_1682 - bpf: Simple network filter engine attached to device eth0 successfully
+<29>1 2026-10-06T10:29:33.000Z core-switch-02 crond 9351 EVNT_2476 - pam_unix(cron:session): session opened for user root by (uid=0)
+<29>1 2026-10-06T10:29:33.000Z edge-router-01 crond 1802 EVNT_5428 - pam_unix(cron:session): session opened for user root by (uid=0)
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 crond 2237 EVNT_5151 - pam_unix(cron:session): session opened for user root by (uid=0)
+<85>1 2026-10-06T10:29:33.000Z core-switch-02 sudo 4466 EVNT_8926 - jdoe : TTY=pts/0 ; PWD=/home/jdoe ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 3198 EVNT_4142 - Time has been successfully synchronized with the global NTP pool network server.
+<30>1 2026-10-06T10:29:33.000Z fw-gateway-hq kernel 1233 EVNT_4084 - bpf: Simple network filter engine attached to device eth0 successfully
+<13>1 2026-10-06T10:29:33.000Z core-switch-02 dhcpd 575 EVNT_7809 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 sudo 9473 EVNT_7341 - tlee : TTY=pts/0 ; PWD=/home/tlee ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<85>1 2026-10-06T10:29:33.000Z srv-prod-db01 crond 7755 EVNT_6341 - pam_unix(cron:session): session opened for user root by (uid=0)
+<29>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 7775 EVNT_1608 - rkumar : TTY=pts/0 ; PWD=/home/rkumar ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<85>1 2026-10-06T10:29:33.000Z fw-gateway-hq systemd 4973 EVNT_4082 - Time has been successfully synchronized with the global NTP pool network server.
+<85>1 2026-10-06T10:29:33.000Z fw-gateway-hq sshd 3225 EVNT_6157 - Connection closed by authenticating user jdoe 10.0.0.84 port 45291 [preauth]
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 sshd 6235 EVNT_8891 - Connection closed by authenticating user msmith 192.168.1.148 port 37723 [preauth]
+<29>1 2026-10-06T10:29:33.000Z fw-gateway-hq dhcpd 605 EVNT_7491 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<86>1 2026-10-06T10:29:33.000Z fw-gateway-hq sudo 4318 EVNT_7838 - kgarcia : TTY=pts/0 ; PWD=/home/kgarcia ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<13>1 2026-10-06T10:29:33.000Z srv-prod-db01 kernel 6581 EVNT_3283 - bpf: Simple network filter engine attached to device eth0 successfully
+<86>1 2026-10-06T10:29:33.000Z core-switch-02 sshd 4909 EVNT_6527 - Connection closed by authenticating user tlee 192.168.1.116 port 54553 [preauth]
+<13>1 2026-10-06T10:29:33.000Z fw-gateway-hq systemd 7698 EVNT_8794 - Time has been successfully synchronized with the global NTP pool network server.
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 crond 3852 EVNT_6284 - pam_unix(cron:session): session opened for user root by (uid=0)
+<30>1 2026-10-06T10:29:33.000Z srv-prod-db01 systemd 565 EVNT_1607 - Time has been successfully synchronized with the global NTP pool network server.
+<86>1 2026-10-06T10:29:33.000Z srv-prod-web01 kernel 3218 EVNT_9456 - bpf: Simple network filter engine attached to device eth0 successfully
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 sudo 7014 EVNT_8718 - tlee : TTY=pts/0 ; PWD=/home/tlee ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<86>1 2026-10-06T10:29:33.000Z srv-prod-web01 dhcpd 8086 EVNT_4018 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<30>1 2026-10-06T10:29:33.000Z core-switch-02 sshd 6287 EVNT_2619 - Connection closed by authenticating user bwilson 192.168.1.56 port 41442 [preauth]
+<85>1 2026-10-06T10:29:33.000Z srv-prod-web01 kernel 1312 EVNT_8634 - bpf: Simple network filter engine attached to device eth0 successfully
+<29>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 2127 EVNT_6236 - msmith : TTY=pts/0 ; PWD=/home/msmith ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 kernel 1282 EVNT_8398 - bpf: Simple network filter engine attached to device eth0 successfully
+<86>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 8414 EVNT_4677 - tlee : TTY=pts/0 ; PWD=/home/tlee ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<13>1 2026-10-06T10:29:33.000Z srv-prod-db01 crond 1285 EVNT_8327 - pam_unix(cron:session): session opened for user root by (uid=0)
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 sshd 3986 EVNT_7216 - Connection closed by authenticating user alink 10.0.0.114 port 59920 [preauth]
+<85>1 2026-10-06T10:29:33.000Z srv-prod-web01 sudo 9860 EVNT_8276 - bwilson : TTY=pts/0 ; PWD=/home/bwilson ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<29>1 2026-10-06T10:29:33.000Z srv-prod-db01 sshd 3630 EVNT_2609 - Connection closed by authenticating user anon_guest 10.0.0.46 port 45098 [preauth]
+<13>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 7354 EVNT_7738 - rkumar : TTY=pts/0 ; PWD=/home/rkumar ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<86>1 2026-10-06T10:29:33.000Z srv-prod-web01 sudo 7878 EVNT_5978 - msmith : TTY=pts/0 ; PWD=/home/msmith ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<13>1 2026-10-06T10:29:33.000Z srv-prod-web01 sudo 1652 EVNT_1178 - msmith : TTY=pts/0 ; PWD=/home/msmith ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<30>1 2026-10-06T10:29:33.000Z srv-prod-db01 kernel 6844 EVNT_8213 - bpf: Simple network filter engine attached to device eth0 successfully
+<86>1 2026-10-06T10:29:33.000Z core-switch-02 dhcpd 2787 EVNT_6255 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 kernel 7787 EVNT_9000 - bpf: Simple network filter engine attached to device eth0 successfully
+<30>1 2026-10-06T10:29:33.000Z core-switch-02 systemd 1671 EVNT_5819 - Time has been successfully synchronized with the global NTP pool network server.
+<85>1 2026-10-06T10:29:33.000Z core-switch-02 sshd 3596 EVNT_5236 - Connection closed by authenticating user bwilson 192.168.1.61 port 60956 [preauth]
+<13>1 2026-10-06T10:29:33.000Z srv-prod-web01 crond 5921 EVNT_8956 - pam_unix(cron:session): session opened for user root by (uid=0)
+<30>1 2026-10-06T10:29:33.000Z edge-router-01 sshd 998 EVNT_6039 - Connection closed by authenticating user jdoe 10.0.0.20 port 58181 [preauth]
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 sshd 6652 EVNT_2291 - Connection closed by authenticating user msmith 192.168.1.194 port 49947 [preauth]
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 crond 6762 EVNT_9482 - pam_unix(cron:session): session opened for user root by (uid=0)
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 crond 7923 EVNT_7978 - pam_unix(cron:session): session opened for user root by (uid=0)
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 sshd 7707 EVNT_3497 - Connection closed by authenticating user msmith 10.0.0.71 port 54802 [preauth]
+<86>1 2026-10-06T10:29:33.000Z srv-prod-db01 crond 5473 EVNT_2827 - pam_unix(cron:session): session opened for user root by (uid=0)
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 dhcpd 3307 EVNT_8134 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 sshd 2220 EVNT_1579 - Connection closed by authenticating user kgarcia 10.0.0.26 port 44874 [preauth]
+<29>1 2026-10-06T10:29:33.000Z srv-prod-db01 sshd 3014 EVNT_2910 - Connection closed by authenticating user anon_guest 10.0.0.7 port 57838 [preauth]
+<30>1 2026-10-06T10:29:33.000Z srv-prod-db01 systemd 6287 EVNT_7596 - Time has been successfully synchronized with the global NTP pool network server.
+<29>1 2026-10-06T10:29:33.000Z core-switch-02 kernel 1744 EVNT_4977 - bpf: Simple network filter engine attached to device eth0 successfully
+<30>1 2026-10-06T10:29:33.000Z srv-prod-db01 sshd 1258 EVNT_9032 - Connection closed by authenticating user jdoe 192.168.1.191 port 34015 [preauth]
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 crond 4831 EVNT_3108 - pam_unix(cron:session): session opened for user root by (uid=0)
+<86>1 2026-10-06T10:29:33.000Z fw-gateway-hq systemd 1574 EVNT_4089 - Time has been successfully synchronized with the global NTP pool network server.
+<29>1 2026-10-06T10:29:33.000Z core-switch-02 sudo 7271 EVNT_8571 - kgarcia : TTY=pts/0 ; PWD=/home/kgarcia ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 kernel 8238 EVNT_8253 - bpf: Simple network filter engine attached to device eth0 successfully
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 crond 612 EVNT_7046 - pam_unix(cron:session): session opened for user root by (uid=0)
+<85>1 2026-10-06T10:29:33.000Z srv-prod-web01 systemd 8532 EVNT_6906 - Time has been successfully synchronized with the global NTP pool network server.
+<13>1 2026-10-06T10:29:33.000Z srv-prod-web01 systemd 4816 EVNT_3868 - Time has been successfully synchronized with the global NTP pool network server.
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 sudo 8720 EVNT_5441 - tlee : TTY=pts/0 ; PWD=/home/tlee ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<30>1 2026-10-06T10:29:33.000Z fw-gateway-hq kernel 3842 EVNT_7198 - bpf: Simple network filter engine attached to device eth0 successfully
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 9963 EVNT_5083 - Time has been successfully synchronized with the global NTP pool network server.
+<86>1 2026-10-06T10:29:33.000Z fw-gateway-hq crond 6635 EVNT_8658 - pam_unix(cron:session): session opened for user root by (uid=0)
+<29>1 2026-10-06T10:29:33.000Z core-switch-02 systemd 9816 EVNT_5367 - Time has been successfully synchronized with the global NTP pool network server.
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 kernel 516 EVNT_7028 - bpf: Simple network filter engine attached to device eth0 successfully
+<30>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 6741 EVNT_9027 - bwilson : TTY=pts/0 ; PWD=/home/bwilson ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<30>1 2026-10-06T10:29:33.000Z srv-prod-db01 systemd 6238 EVNT_6526 - Time has been successfully synchronized with the global NTP pool network server.
+<86>1 2026-10-06T10:29:33.000Z srv-prod-db01 kernel 4644 EVNT_7329 - bpf: Simple network filter engine attached to device eth0 successfully
+<29>1 2026-10-06T10:29:33.000Z srv-prod-db01 kernel 5474 EVNT_4499 - bpf: Simple network filter engine attached to device eth0 successfully
+<85>1 2026-10-06T10:29:33.000Z core-switch-02 kernel 4387 EVNT_6645 - bpf: Simple network filter engine attached to device eth0 successfully
+<86>1 2026-10-06T10:29:33.000Z srv-prod-db01 crond 7404 EVNT_1851 - pam_unix(cron:session): session opened for user root by (uid=0)
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 kernel 2881 EVNT_5745 - bpf: Simple network filter engine attached to device eth0 successfully
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 3583 EVNT_9210 - Time has been successfully synchronized with the global NTP pool network server.
+<85>1 2026-10-06T10:29:33.000Z core-switch-02 systemd 368 EVNT_1526 - Time has been successfully synchronized with the global NTP pool network server.
+<86>1 2026-10-06T10:29:33.000Z srv-prod-web01 crond 1224 EVNT_1553 - pam_unix(cron:session): session opened for user root by (uid=0)
+<29>1 2026-10-06T10:29:33.000Z fw-gateway-hq sudo 7887 EVNT_6403 - rkumar : TTY=pts/0 ; PWD=/home/rkumar ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<86>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 516 EVNT_6525 - tlee : TTY=pts/0 ; PWD=/home/tlee ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<86>1 2026-10-06T10:29:33.000Z srv-prod-db01 sshd 6482 EVNT_8189 - Connection closed by authenticating user msmith 192.168.1.172 port 46160 [preauth]
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 crond 9918 EVNT_1406 - pam_unix(cron:session): session opened for user root by (uid=0)
+<30>1 2026-10-06T10:29:33.000Z srv-prod-db01 systemd 6053 EVNT_4677 - Time has been successfully synchronized with the global NTP pool network server.
+<13>1 2026-10-06T10:29:33.000Z srv-prod-web01 kernel 5757 EVNT_5249 - bpf: Simple network filter engine attached to device eth0 successfully
+<85>1 2026-10-06T10:29:33.000Z srv-prod-web01 sshd 5779 EVNT_2720 - Connection closed by authenticating user anon_guest 192.168.1.68 port 33501 [preauth]
+<29>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 2583 EVNT_8541 - jdoe : TTY=pts/0 ; PWD=/home/jdoe ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<30>1 2026-10-06T10:29:33.000Z fw-gateway-hq dhcpd 1623 EVNT_8548 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<86>1 2026-10-06T10:29:33.000Z core-switch-02 sshd 6095 EVNT_3426 - Connection closed by authenticating user kgarcia 192.168.1.121 port 53687 [preauth]
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 kernel 9441 EVNT_3185 - bpf: Simple network filter engine attached to device eth0 successfully
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 sshd 1589 EVNT_1539 - Connection closed by authenticating user jdoe 10.0.0.135 port 38308 [preauth]
+<85>1 2026-10-06T10:29:33.000Z core-switch-02 sshd 5116 EVNT_4380 - Connection closed by authenticating user rkumar 192.168.1.60 port 59951 [preauth]
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 crond 1893 EVNT_4883 - pam_unix(cron:session): session opened for user root by (uid=0)
+<13>1 2026-10-06T10:29:33.000Z fw-gateway-hq sudo 9643 EVNT_5313 - tlee : TTY=pts/0 ; PWD=/home/tlee ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<30>1 2026-10-06T10:29:33.000Z core-switch-02 kernel 4844 EVNT_6926 - bpf: Simple network filter engine attached to device eth0 successfully
+<29>1 2026-10-06T10:29:33.000Z edge-router-01 sudo 7944 EVNT_9487 - rkumar : TTY=pts/0 ; PWD=/home/rkumar ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<30>1 2026-10-06T10:29:33.000Z fw-gateway-hq sshd 8027 EVNT_9111 - Connection closed by authenticating user jdoe 192.168.1.18 port 49999 [preauth]
+<86>1 2026-10-06T10:29:33.000Z core-switch-02 dhcpd 4996 EVNT_9743 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<30>1 2026-10-06T10:29:33.000Z edge-router-01 crond 1052 EVNT_6260 - pam_unix(cron:session): session opened for user root by (uid=0)
+<13>1 2026-10-06T10:29:33.000Z fw-gateway-hq sudo 8606 EVNT_4692 - rkumar : TTY=pts/0 ; PWD=/home/rkumar ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<30>1 2026-10-06T10:29:33.000Z core-switch-02 kernel 9433 EVNT_8008 - bpf: Simple network filter engine attached to device eth0 successfully
+<86>1 2026-10-06T10:29:33.000Z fw-gateway-hq systemd 5913 EVNT_2582 - Time has been successfully synchronized with the global NTP pool network server.
+<86>1 2026-10-06T10:29:33.000Z core-switch-02 systemd 6088 EVNT_1212 - Time has been successfully synchronized with the global NTP pool network server.
+<30>1 2026-10-06T10:29:33.000Z core-switch-02 crond 6039 EVNT_9167 - pam_unix(cron:session): session opened for user root by (uid=0)
+<13>1 2026-10-06T10:29:33.000Z srv-prod-web01 sudo 4250 EVNT_1620 - kgarcia : TTY=pts/0 ; PWD=/home/kgarcia ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<86>1 2026-10-06T10:29:33.000Z srv-prod-db01 systemd 7102 EVNT_1872 - Time has been successfully synchronized with the global NTP pool network server.
+<29>1 2026-10-06T10:29:33.000Z core-switch-02 crond 8068 EVNT_8368 - pam_unix(cron:session): session opened for user root by (uid=0)
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 kernel 9337 EVNT_3646 - bpf: Simple network filter engine attached to device eth0 successfully
+<86>1 2026-10-06T10:29:33.000Z srv-prod-web01 kernel 4147 EVNT_8219 - bpf: Simple network filter engine attached to device eth0 successfully
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 9008 EVNT_5434 - Time has been successfully synchronized with the global NTP pool network server.
+<30>1 2026-10-06T10:29:33.000Z srv-prod-db01 crond 6016 EVNT_2741 - pam_unix(cron:session): session opened for user root by (uid=0)
+<86>1 2026-10-06T10:29:33.000Z srv-prod-web01 crond 2225 EVNT_4862 - pam_unix(cron:session): session opened for user root by (uid=0)
+<85>1 2026-10-06T10:29:33.000Z core-switch-02 sudo 175 EVNT_9473 - anon_guest : TTY=pts/0 ; PWD=/home/anon_guest ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<30>1 2026-10-06T10:29:33.000Z core-switch-02 kernel 1971 EVNT_4862 - bpf: Simple network filter engine attached to device eth0 successfully
+<13>1 2026-10-06T10:29:33.000Z srv-prod-db01 kernel 8238 EVNT_9199 - bpf: Simple network filter engine attached to device eth0 successfully
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 crond 6689 EVNT_3388 - pam_unix(cron:session): session opened for user root by (uid=0)
+<29>1 2026-10-06T10:29:33.000Z edge-router-01 sudo 2277 EVNT_1679 - jdoe : TTY=pts/0 ; PWD=/home/jdoe ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 6061 EVNT_3359 - Time has been successfully synchronized with the global NTP pool network server.
+<13>1 2026-10-06T10:29:33.000Z srv-prod-web01 sudo 9018 EVNT_6873 - bwilson : TTY=pts/0 ; PWD=/home/bwilson ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<29>1 2026-10-06T10:29:33.000Z fw-gateway-hq dhcpd 3259 EVNT_3372 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<86>1 2026-10-06T10:29:33.000Z srv-prod-web01 kernel 8683 EVNT_5315 - bpf: Simple network filter engine attached to device eth0 successfully
+<29>1 2026-10-06T10:29:33.000Z fw-gateway-hq systemd 2654 EVNT_2824 - Time has been successfully synchronized with the global NTP pool network server.
+<85>1 2026-10-06T10:29:33.000Z fw-gateway-hq dhcpd 8098 EVNT_8673 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<30>1 2026-10-06T10:29:33.000Z srv-prod-db01 crond 4342 EVNT_7269 - pam_unix(cron:session): session opened for user root by (uid=0)
+<29>1 2026-10-06T10:29:33.000Z srv-prod-db01 sshd 6980 EVNT_5133 - Connection closed by authenticating user jdoe 192.168.1.209 port 33225 [preauth]
+<13>1 2026-10-06T10:29:33.000Z srv-prod-web01 crond 8685 EVNT_2455 - pam_unix(cron:session): session opened for user root by (uid=0)
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 sudo 1522 EVNT_1446 - alink : TTY=pts/0 ; PWD=/home/alink ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 sshd 4579 EVNT_8378 - Connection closed by authenticating user kgarcia 10.0.0.92 port 35929 [preauth]
+<86>1 2026-10-06T10:29:33.000Z srv-prod-db01 dhcpd 4809 EVNT_3679 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<29>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 2027 EVNT_7401 - Time has been successfully synchronized with the global NTP pool network server.
+<86>1 2026-10-06T10:29:33.000Z core-switch-02 kernel 6833 EVNT_3160 - bpf: Simple network filter engine attached to device eth0 successfully
+<30>1 2026-10-06T10:29:33.000Z core-switch-02 crond 8774 EVNT_7774 - pam_unix(cron:session): session opened for user root by (uid=0)
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 7905 EVNT_3492 - Time has been successfully synchronized with the global NTP pool network server.
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 kernel 1691 EVNT_6414 - bpf: Simple network filter engine attached to device eth0 successfully
+<86>1 2026-10-06T10:29:33.000Z srv-prod-web01 dhcpd 8654 EVNT_1583 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<30>1 2026-10-06T10:29:33.000Z core-switch-02 sshd 649 EVNT_5200 - Connection closed by authenticating user tlee 192.168.1.133 port 41069 [preauth]
+<29>1 2026-10-06T10:29:33.000Z fw-gateway-hq systemd 7414 EVNT_1277 - Time has been successfully synchronized with the global NTP pool network server.
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 sshd 4999 EVNT_8225 - Connection closed by authenticating user kgarcia 192.168.1.244 port 39927 [preauth]
+<85>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 7053 EVNT_3658 - anon_guest : TTY=pts/0 ; PWD=/home/anon_guest ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<85>1 2026-10-06T10:29:33.000Z fw-gateway-hq systemd 3796 EVNT_9636 - Time has been successfully synchronized with the global NTP pool network server.
+<86>1 2026-10-06T10:29:33.000Z core-switch-02 crond 3523 EVNT_8211 - pam_unix(cron:session): session opened for user root by (uid=0)
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 crond 4738 EVNT_3940 - pam_unix(cron:session): session opened for user root by (uid=0)
+<85>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 9550 EVNT_6148 - tlee : TTY=pts/0 ; PWD=/home/tlee ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<29>1 2026-10-06T10:29:33.000Z edge-router-01 sudo 8439 EVNT_6933 - rkumar : TTY=pts/0 ; PWD=/home/rkumar ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<29>1 2026-10-06T10:29:33.000Z fw-gateway-hq dhcpd 5552 EVNT_3445 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<13>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 1739 EVNT_9943 - bwilson : TTY=pts/0 ; PWD=/home/bwilson ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<30>1 2026-10-06T10:29:33.000Z edge-router-01 dhcpd 8349 EVNT_6714 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 5221 EVNT_7896 - Time has been successfully synchronized with the global NTP pool network server.
+<13>1 2026-10-06T10:29:33.000Z fw-gateway-hq sshd 6206 EVNT_3294 - Connection closed by authenticating user msmith 10.0.0.62 port 49746 [preauth]
+<29>1 2026-10-06T10:29:33.000Z core-switch-02 dhcpd 4670 EVNT_5586 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<85>1 2026-10-06T10:29:33.000Z core-switch-02 dhcpd 1936 EVNT_9778 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<86>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 6301 EVNT_5631 - kgarcia : TTY=pts/0 ; PWD=/home/kgarcia ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 4940 EVNT_4061 - Time has been successfully synchronized with the global NTP pool network server.
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 dhcpd 9805 EVNT_2842 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<29>1 2026-10-06T10:29:33.000Z fw-gateway-hq dhcpd 3529 EVNT_5810 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<30>1 2026-10-06T10:29:33.000Z core-switch-02 kernel 1096 EVNT_1895 - bpf: Simple network filter engine attached to device eth0 successfully
+<13>1 2026-10-06T10:29:33.000Z core-switch-02 kernel 2465 EVNT_1111 - bpf: Simple network filter engine attached to device eth0 successfully
+<29>1 2026-10-06T10:29:33.000Z core-switch-02 sshd 5363 EVNT_5109 - Connection closed by authenticating user bwilson 192.168.1.11 port 43829 [preauth]
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 5436 EVNT_4171 - Time has been successfully synchronized with the global NTP pool network server.
+<85>1 2026-10-06T10:29:33.000Z srv-prod-db01 dhcpd 3829 EVNT_6737 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 sshd 8936 EVNT_7251 - Connection closed by authenticating user bwilson 10.0.0.33 port 36030 [preauth]
+<86>1 2026-10-06T10:29:33.000Z srv-prod-web01 sudo 1459 EVNT_6350 - msmith : TTY=pts/0 ; PWD=/home/msmith ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 sudo 6741 EVNT_8555 - kgarcia : TTY=pts/0 ; PWD=/home/kgarcia ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 crond 9380 EVNT_6629 - pam_unix(cron:session): session opened for user root by (uid=0)
+<30>1 2026-10-06T10:29:33.000Z edge-router-01 sudo 5209 EVNT_3746 - bwilson : TTY=pts/0 ; PWD=/home/bwilson ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<29>1 2026-10-06T10:29:33.000Z core-switch-02 crond 9065 EVNT_7920 - pam_unix(cron:session): session opened for user root by (uid=0)
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 4700 EVNT_1372 - Time has been successfully synchronized with the global NTP pool network server.
+<29>1 2026-10-06T10:29:33.000Z fw-gateway-hq dhcpd 4828 EVNT_6375 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 sudo 1849 EVNT_1944 - jdoe : TTY=pts/0 ; PWD=/home/jdoe ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<13>1 2026-10-06T10:29:33.000Z fw-gateway-hq kernel 3550 EVNT_9248 - bpf: Simple network filter engine attached to device eth0 successfully
+<86>1 2026-10-06T10:29:33.000Z srv-prod-db01 systemd 4335 EVNT_7356 - Time has been successfully synchronized with the global NTP pool network server.
+<29>1 2026-10-06T10:29:33.000Z fw-gateway-hq crond 8029 EVNT_4701 - pam_unix(cron:session): session opened for user root by (uid=0)
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 dhcpd 1354 EVNT_2940 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<85>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 4013 EVNT_2015 - kgarcia : TTY=pts/0 ; PWD=/home/kgarcia ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<30>1 2026-10-06T10:29:33.000Z core-switch-02 dhcpd 6784 EVNT_2507 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 crond 1997 EVNT_4023 - pam_unix(cron:session): session opened for user root by (uid=0)
+<13>1 2026-10-06T10:29:33.000Z core-switch-02 systemd 4332 EVNT_7830 - Time has been successfully synchronized with the global NTP pool network server.
+<29>1 2026-10-06T10:29:33.000Z srv-prod-db01 crond 2625 EVNT_3825 - pam_unix(cron:session): session opened for user root by (uid=0)
+<13>1 2026-10-06T10:29:33.000Z core-switch-02 dhcpd 2419 EVNT_1294 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<86>1 2026-10-06T10:29:33.000Z srv-prod-db01 dhcpd 5069 EVNT_7286 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<85>1 2026-10-06T10:29:33.000Z srv-prod-web01 dhcpd 783 EVNT_7365 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<29>1 2026-10-06T10:29:33.000Z edge-router-01 sshd 4027 EVNT_6785 - Connection closed by authenticating user anon_guest 192.168.1.45 port 56145 [preauth]
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 kernel 1345 EVNT_6535 - bpf: Simple network filter engine attached to device eth0 successfully
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 4086 EVNT_9838 - Time has been successfully synchronized with the global NTP pool network server.
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 sudo 6106 EVNT_9831 - alink : TTY=pts/0 ; PWD=/home/alink ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<85>1 2026-10-06T10:29:33.000Z fw-gateway-hq sshd 595 EVNT_3425 - Connection closed by authenticating user bwilson 192.168.1.157 port 34755 [preauth]
+<86>1 2026-10-06T10:29:33.000Z srv-prod-web01 sshd 6256 EVNT_6281 - Connection closed by authenticating user msmith 10.0.0.95 port 49230 [preauth]
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 dhcpd 7363 EVNT_4667 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 sudo 1966 EVNT_4513 - bwilson : TTY=pts/0 ; PWD=/home/bwilson ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 4588 EVNT_2767 - Time has been successfully synchronized with the global NTP pool network server.
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 kernel 133 EVNT_1984 - bpf: Simple network filter engine attached to device eth0 successfully
+<86>1 2026-10-06T10:29:33.000Z fw-gateway-hq dhcpd 4654 EVNT_7443 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<30>1 2026-10-06T10:29:33.000Z core-switch-02 sshd 6493 EVNT_1819 - Connection closed by authenticating user msmith 192.168.1.224 port 59112 [preauth]
+<13>1 2026-10-06T10:29:33.000Z core-switch-02 sudo 1353 EVNT_9244 - jdoe : TTY=pts/0 ; PWD=/home/jdoe ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<29>1 2026-10-06T10:29:33.000Z srv-prod-db01 crond 7352 EVNT_7770 - pam_unix(cron:session): session opened for user root by (uid=0)
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 sudo 8299 EVNT_1875 - kgarcia : TTY=pts/0 ; PWD=/home/kgarcia ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<13>1 2026-10-06T10:29:33.000Z srv-prod-db01 crond 8763 EVNT_1967 - pam_unix(cron:session): session opened for user root by (uid=0)
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 kernel 3060 EVNT_8943 - bpf: Simple network filter engine attached to device eth0 successfully
+<30>1 2026-10-06T10:29:33.000Z fw-gateway-hq sudo 6434 EVNT_6692 - anon_guest : TTY=pts/0 ; PWD=/home/anon_guest ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<30>1 2026-10-06T10:29:33.000Z edge-router-01 sudo 2797 EVNT_3549 - anon_guest : TTY=pts/0 ; PWD=/home/anon_guest ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<85>1 2026-10-06T10:29:33.000Z srv-prod-web01 kernel 9934 EVNT_8562 - bpf: Simple network filter engine attached to device eth0 successfully
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 kernel 4354 EVNT_9585 - bpf: Simple network filter engine attached to device eth0 successfully
+<85>1 2026-10-06T10:29:33.000Z srv-prod-web01 crond 4798 EVNT_5214 - pam_unix(cron:session): session opened for user root by (uid=0)
+<29>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 8086 EVNT_8796 - Time has been successfully synchronized with the global NTP pool network server.
+<30>1 2026-10-06T10:29:33.000Z fw-gateway-hq dhcpd 3077 EVNT_9036 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<85>1 2026-10-06T10:29:33.000Z core-switch-02 kernel 3068 EVNT_2444 - bpf: Simple network filter engine attached to device eth0 successfully
+<13>1 2026-10-06T10:29:33.000Z srv-prod-db01 systemd 8989 EVNT_8179 - Time has been successfully synchronized with the global NTP pool network server.
+<30>1 2026-10-06T10:29:33.000Z edge-router-01 sshd 2432 EVNT_3667 - Connection closed by authenticating user rkumar 10.0.0.53 port 43014 [preauth]
+<30>1 2026-10-06T10:29:33.000Z srv-prod-db01 crond 6377 EVNT_1087 - pam_unix(cron:session): session opened for user root by (uid=0)
+<13>1 2026-10-06T10:29:33.000Z fw-gateway-hq systemd 919 EVNT_8828 - Time has been successfully synchronized with the global NTP pool network server.
+<29>1 2026-10-06T10:29:33.000Z fw-gateway-hq sshd 9901 EVNT_6151 - Connection closed by authenticating user kgarcia 192.168.1.16 port 58573 [preauth]
+<29>1 2026-10-06T10:29:33.000Z fw-gateway-hq sshd 5213 EVNT_2213 - Connection closed by authenticating user msmith 192.168.1.121 port 51424 [preauth]
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 kernel 4388 EVNT_2210 - bpf: Simple network filter engine attached to device eth0 successfully
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 sudo 362 EVNT_7138 - anon_guest : TTY=pts/0 ; PWD=/home/anon_guest ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<13>1 2026-10-06T10:29:33.000Z fw-gateway-hq sshd 9519 EVNT_2699 - Connection closed by authenticating user alink 192.168.1.119 port 57786 [preauth]
+<29>1 2026-10-06T10:29:33.000Z fw-gateway-hq sshd 6430 EVNT_7739 - Connection closed by authenticating user bwilson 10.0.0.36 port 38430 [preauth]
+<13>1 2026-10-06T10:29:33.000Z srv-prod-web01 crond 2826 EVNT_4169 - pam_unix(cron:session): session opened for user root by (uid=0)
+<13>1 2026-10-06T10:29:33.000Z srv-prod-db01 kernel 5048 EVNT_9498 - bpf: Simple network filter engine attached to device eth0 successfully
+<30>1 2026-10-06T10:29:33.000Z srv-prod-db01 sshd 107 EVNT_1331 - Connection closed by authenticating user kgarcia 10.0.0.10 port 52757 [preauth]
+<29>1 2026-10-06T10:29:33.000Z srv-prod-db01 dhcpd 4880 EVNT_9940 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<85>1 2026-10-06T10:29:33.000Z srv-prod-web01 systemd 4869 EVNT_3163 - Time has been successfully synchronized with the global NTP pool network server.
+<85>1 2026-10-06T10:29:33.000Z fw-gateway-hq systemd 2138 EVNT_1447 - Time has been successfully synchronized with the global NTP pool network server.
+<86>1 2026-10-06T10:29:33.000Z srv-prod-web01 sudo 155 EVNT_4833 - msmith : TTY=pts/0 ; PWD=/home/msmith ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<30>1 2026-10-06T10:29:33.000Z core-switch-02 dhcpd 3889 EVNT_3464 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<13>1 2026-10-06T10:29:33.000Z srv-prod-db01 sshd 5050 EVNT_5076 - Connection closed by authenticating user jdoe 192.168.1.223 port 32970 [preauth]
+<85>1 2026-10-06T10:29:33.000Z srv-prod-db01 kernel 6193 EVNT_9304 - bpf: Simple network filter engine attached to device eth0 successfully
+<85>1 2026-10-06T10:29:33.000Z srv-prod-db01 dhcpd 3308 EVNT_5299 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 kernel 962 EVNT_4814 - bpf: Simple network filter engine attached to device eth0 successfully
+<85>1 2026-10-06T10:29:33.000Z fw-gateway-hq sudo 6373 EVNT_5105 - tlee : TTY=pts/0 ; PWD=/home/tlee ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 1291 EVNT_5576 - Time has been successfully synchronized with the global NTP pool network server.
+<85>1 2026-10-06T10:29:33.000Z fw-gateway-hq sudo 5208 EVNT_9171 - bwilson : TTY=pts/0 ; PWD=/home/bwilson ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 sudo 3962 EVNT_4039 - jdoe : TTY=pts/0 ; PWD=/home/jdoe ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<29>1 2026-10-06T10:29:33.000Z edge-router-01 kernel 7198 EVNT_7525 - bpf: Simple network filter engine attached to device eth0 successfully
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 dhcpd 2279 EVNT_1156 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<13>1 2026-10-06T10:29:33.000Z fw-gateway-hq crond 8960 EVNT_9857 - pam_unix(cron:session): session opened for user root by (uid=0)
+<86>1 2026-10-06T10:29:33.000Z core-switch-02 sshd 8238 EVNT_5591 - Connection closed by authenticating user kgarcia 10.0.0.18 port 37613 [preauth]
+<29>1 2026-10-06T10:29:33.000Z srv-prod-db01 kernel 9635 EVNT_5418 - bpf: Simple network filter engine attached to device eth0 successfully
+<13>1 2026-10-06T10:29:33.000Z srv-prod-db01 crond 1102 EVNT_9914 - pam_unix(cron:session): session opened for user root by (uid=0)
+<86>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 854 EVNT_6312 - tlee : TTY=pts/0 ; PWD=/home/tlee ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<86>1 2026-10-06T10:29:33.000Z core-switch-02 sudo 1272 EVNT_2153 - msmith : TTY=pts/0 ; PWD=/home/msmith ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<30>1 2026-10-06T10:29:33.000Z fw-gateway-hq kernel 142 EVNT_6668 - bpf: Simple network filter engine attached to device eth0 successfully
+<85>1 2026-10-06T10:29:33.000Z srv-prod-db01 sudo 6711 EVNT_3140 - anon_guest : TTY=pts/0 ; PWD=/home/anon_guest ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<30>1 2026-10-06T10:29:33.000Z fw-gateway-hq kernel 492 EVNT_8718 - bpf: Simple network filter engine attached to device eth0 successfully
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 dhcpd 2954 EVNT_4410 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<85>1 2026-10-06T10:29:33.000Z fw-gateway-hq kernel 3885 EVNT_9050 - bpf: Simple network filter engine attached to device eth0 successfully
+<29>1 2026-10-06T10:29:33.000Z srv-prod-db01 systemd 2929 EVNT_8598 - Time has been successfully synchronized with the global NTP pool network server.
+<85>1 2026-10-06T10:29:33.000Z core-switch-02 sudo 8086 EVNT_8559 - anon_guest : TTY=pts/0 ; PWD=/home/anon_guest ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<30>1 2026-10-06T10:29:33.000Z srv-prod-db01 kernel 8663 EVNT_2614 - bpf: Simple network filter engine attached to device eth0 successfully
+<13>1 2026-10-06T10:29:33.000Z srv-prod-web01 dhcpd 3033 EVNT_9254 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<85>1 2026-10-06T10:29:33.000Z core-switch-02 sudo 5632 EVNT_5456 - bwilson : TTY=pts/0 ; PWD=/home/bwilson ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<13>1 2026-10-06T10:29:33.000Z core-switch-02 systemd 6124 EVNT_5419 - Time has been successfully synchronized with the global NTP pool network server.
+<13>1 2026-10-06T10:29:33.000Z fw-gateway-hq dhcpd 9843 EVNT_4102 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<85>1 2026-10-06T10:29:33.000Z srv-prod-web01 sudo 9519 EVNT_4629 - kgarcia : TTY=pts/0 ; PWD=/home/kgarcia ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<86>1 2026-10-06T10:29:33.000Z srv-prod-web01 kernel 5111 EVNT_7611 - bpf: Simple network filter engine attached to device eth0 successfully
+<86>1 2026-10-06T10:29:33.000Z edge-router-01 systemd 6326 EVNT_1148 - Time has been successfully synchronized with the global NTP pool network server.
+<85>1 2026-10-06T10:29:33.000Z srv-prod-db01 systemd 4316 EVNT_6871 - Time has been successfully synchronized with the global NTP pool network server.
+<86>1 2026-10-06T10:29:33.000Z core-switch-02 sshd 5297 EVNT_3230 - Connection closed by authenticating user jdoe 192.168.1.94 port 46431 [preauth]
+<29>1 2026-10-06T10:29:33.000Z fw-gateway-hq kernel 7386 EVNT_2239 - bpf: Simple network filter engine attached to device eth0 successfully
+<85>1 2026-10-06T10:29:33.000Z srv-prod-web01 dhcpd 9169 EVNT_2575 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<13>1 2026-10-06T10:29:33.000Z edge-router-01 dhcpd 9320 EVNT_8971 - DHCPACK on 10.0.0.45 to 00:a0:c9:14:c8:29 via internal interface link
+<29>1 2026-10-06T10:29:33.000Z core-switch-02 sshd 5984 EVNT_5299 - Connection closed by authenticating user rkumar 192.168.1.67 port 58895 [preauth]
+<29>1 2026-10-06T10:29:33.000Z fw-gateway-hq crond 6496 EVNT_4121 - pam_unix(cron:session): session opened for user root by (uid=0)
+<85>1 2026-10-06T10:29:33.000Z core-switch-02 kernel 3987 EVNT_7928 - bpf: Simple network filter engine attached to device eth0 successfully
+<85>1 2026-10-06T10:29:33.000Z edge-router-01 sshd 8031 EVNT_3501 - Connection closed by authenticating user rkumar 192.168.1.94 port 36434 [preauth]
+<29>1 2026-10-06T10:29:33.000Z srv-prod-web01 sudo 9024 EVNT_4090 - kgarcia : TTY=pts/0 ; PWD=/home/kgarcia ; USER=root ; COMMAND=/usr/bin/systemctl status nginx
+<30>1 2026-10-06T10:29:33.000Z srv-prod-web01 sshd 535 EVNT_1977 - Connection closed by authenticating user kgarcia 10.0.0.49 port 57639 [preauth]

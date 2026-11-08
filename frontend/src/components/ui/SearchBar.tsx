@@ -1,4 +1,3 @@
-import React from 'react'
 import { Search, X } from 'lucide-react'
 import { cn } from '../../lib/utils'
 
@@ -11,6 +10,8 @@ interface SearchBarProps {
   placeholder?: string
   /** Structural class extension hooks for broad external layout adjustments */
   className?: string
+  /** 'large' is the tall, filled Figma search box. Defaults to 'default'. */
+  size?: 'default' | 'large'
 }
 
 /**
@@ -22,13 +23,18 @@ export function SearchBar({
   value, 
   onChange, 
   placeholder = "Search resources...", 
-  className 
+  className,
+  size = 'default'
 }: SearchBarProps) {
+  const isLarge = size === 'large'
   return (
     <div className={cn("relative w-full group select-none", className)}>
       {/* Absolute left graphic anchor tint tracking focus states */}
-      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-txt-muted group-focus-within:text-accent transition-colors duration-150">
-        <Search className="h-4 w-4" aria-hidden="true" />
+      <div className={cn(
+        "absolute inset-y-0 left-0 flex items-center pointer-events-none text-txt-muted group-focus-within:text-accent transition-colors duration-150",
+        isLarge ? "pl-3" : "pl-3.5"
+      )}>
+        <Search className={isLarge ? "h-8 w-8" : "h-4 w-4"} strokeWidth={isLarge ? 1.25 : 2} aria-hidden="true" />
       </div>
       
       <input
@@ -36,7 +42,13 @@ export function SearchBar({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full min-h-[38px] text-xs font-medium rounded-lg pl-10 pr-10 py-2.5"
+        aria-label={placeholder}
+        className={cn(
+          "w-full pr-10",
+          isLarge
+            ? "h-[57px] rounded-[12px] border-input-line pl-16 text-[24px]"
+            : "min-h-[38px] text-xs font-medium rounded-lg pl-10 py-2.5"
+        )}
       />
 
       {/* Interactive text dismissal toggle button */}

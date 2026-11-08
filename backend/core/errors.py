@@ -1,7 +1,9 @@
 # core/errors.py
 import logging
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 # Reuse the uniform model definition to avoid overlap
 from core.llm import ModelLoadError
@@ -16,6 +18,15 @@ class SecuritySandboxViolation(PermissionError):
 
 class WorkspaceAlignmentError(RuntimeError):
     """Raised when the server process is executed from an incorrect structural directory layout."""
+
+# Fallback error codes for HTTPExceptions raised with a plain string detail
+_STATUS_CODES = {
+    400: "BAD_REQUEST", 401: "UNAUTHORIZED", 403: "FORBIDDEN", 404: "NOT_FOUND",
+    405: "METHOD_NOT_ALLOWED", 409: "CONFLICT", 413: "PAYLOAD_TOO_LARGE",
+    415: "UNSUPPORTED_MEDIA_TYPE", 422: "INVALID_INPUT", 429: "TOO_MANY_REQUESTS",
+    503: "SERVICE_UNAVAILABLE",
+}
+
 
 def register_error_handlers(app: FastAPI):
     """
@@ -82,6 +93,31 @@ def register_error_handlers(app: FastAPI):
                     "Try optimizing your sequence or slicing your log stream payload."
                 )
             }
+        )
+
+    # FastAPI wraps HTTPException details as {"detail": ...} and validation errors as a list of
+    # internals, so these two handlers flatten both into the same {error_code, message} shape the
+    # handlers above and the body-size middleware already use. One format for every error.
+    @app.exception_handler(StarletteHTTPException)
+    async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+        detail = exc.detail
+        if isinstance(detail, dict) and "message" in detail:
+            code = str(detail.get("error_code") or _STATUS_CODES.get(exc.status_code, "HTTP_ERROR"))
+            message = str(detail["message"])
+        else:
+            code = _STATUS_CODES.get(exc.status_code, "HTTP_ERROR")
+            message = str(detail) if detail else "The request could not be completed."
+        return JSONResponse(status_code=exc.status_code, content={"error_code": code, "message": message},
+                            headers=getattr(exc, "headers", None))
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error_handler(request: Request, exc: RequestValidationError):
+        # Name the offending fields only; Pydantic's raw error list includes the submitted input
+        fields = sorted({".".join(str(p) for p in err.get("loc", [])[1:]) or "body" for err in exc.errors()})
+        return JSONResponse(
+            status_code=422,
+            content={"error_code": "INVALID_INPUT",
+                     "message": f"Invalid or missing value for: {', '.join(fields[:5])}."},
         )
 
     @app.exception_handler(Exception)

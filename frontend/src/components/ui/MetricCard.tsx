@@ -1,4 +1,3 @@
-import React from 'react'
 import { cn } from '../../lib/utils'
 
 interface MetricCardProps {
@@ -35,7 +34,7 @@ export function MetricCard({
     >
       <div className="space-y-3 flex-1 flex flex-col justify-center">
         {/* Upper system tracker descriptor label */}
-        <span className="block text-[28px] font-semibold text-txt-muted leading-none tracking-tight">
+        <span className="block text-lg sm:text-xl lg:text-[28px] font-semibold text-txt-muted leading-tight tracking-tight">
           {label}
         </span>
         

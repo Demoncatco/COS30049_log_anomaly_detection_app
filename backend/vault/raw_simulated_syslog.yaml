@@ -1,0 +1,6 @@
+uuid: log-cf1d4c14
+log_format: syslog
+file_name: raw_simulated_syslog.log
+file_size_bytes: 73245
+is_anomaly_suspect: false
+security_alerts: []

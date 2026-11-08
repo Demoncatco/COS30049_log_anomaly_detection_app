@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import { Share, Folder, Monitor, MessageSquare, Lightbulb, Sun, Moon } from 'lucide-react'
-import { ShieldLogo, SpinningShieldLogo } from '../ui/BrandLogo'
+import { SpinningShieldLogo } from '../ui/BrandLogo'
 import { cn } from '../../lib/utils'
 
 export type PageId = 'upload' | 'results' | 'monitor' | 'chat'
@@ -15,10 +15,10 @@ const NAV_ITEMS: { id: PageId; label: string; icon: ComponentType<{ className?: 
 interface SidebarProps {
   activePage: PageId
   onNavigate: (page: PageId) => void
-  agentRunning: boolean | null // null while the first container state lookup initializes
-  /** Active runtime evaluation state token tracking light or dark mode */
+  agentRunning: boolean | null // null while the first status check is still loading
+  /** Which theme is showing now */
   theme: 'light' | 'dark'
-  /** Continuous callback link used to toggle central token palette shifts */
+  /** Switches between light and dark mode */
   onToggleTheme: () => void
 }
 
@@ -26,16 +26,19 @@ interface SidebarProps {
  * COMPONENT SUMMARY:
  * Persistent left-hand workspace sidebar control menu.
  * Houses core application routing switches, localized process state indicators, and global theme toggles.
+ * Below the md breakpoint it collapses to a 72px icon rail (labels move into aria-label and
+ * title) so pages keep enough width on a phone-sized screen.
  */
 export function Sidebar({ activePage, onNavigate, agentRunning, theme, onToggleTheme }: SidebarProps) {
   return (
-    <aside className="flex h-full w-[280px] shrink-0 flex-col border-r border-stroke bg-surface-card/10 px-4 py-6 select-none justify-between">
+    <aside className="flex h-full w-[72px] md:w-[280px] shrink-0 flex-col border-r border-stroke bg-surface-card/10 px-2 md:px-4 py-6 select-none justify-between">
       
       {/* Upper Brand Indicator Layer */}
       <div className="space-y-8">
         <div className="flex flex-col items-center gap-1.5 pt-2">
-          <SpinningShieldLogo size={78} />
-          <span className="text-xl font-bold tracking-tight text-txt-primary">Anomalous</span>
+          <div className="hidden md:block"><SpinningShieldLogo size={78} /></div>
+          <div className="md:hidden"><SpinningShieldLogo size={40} /></div>
+          <span className="hidden md:inline text-xl font-bold tracking-tight text-txt-primary">Anomalous</span>
         </div>
 
         {/* Core Workspace Routing Grid Navigation Links */}
@@ -49,8 +52,10 @@ export function Sidebar({ activePage, onNavigate, agentRunning, theme, onToggleT
                 type="button"
                 onClick={() => onNavigate(id)}
                 aria-current={isActive ? 'page' : undefined}
+                aria-label={label}
+                title={label}
                 className={cn(
-                  "flex h-[56px] items-center gap-3.5 whitespace-nowrap rounded-xl px-4 text-left text-base font-semibold transition-all duration-150 cursor-pointer outline-none w-full",
+                  "flex h-[56px] items-center justify-center md:justify-start gap-3.5 whitespace-nowrap rounded-xl px-0 md:px-4 text-left text-base font-semibold transition-all duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent w-full",
                   isActive 
                     ? "bg-surface-card text-txt-primary font-bold shadow-xs" 
                     : "text-txt-muted hover:bg-surface-card/40 hover:text-txt-primary"
@@ -63,7 +68,7 @@ export function Sidebar({ activePage, onNavigate, agentRunning, theme, onToggleT
                   )}
                   strokeWidth={2}
                 />
-                <span>{label}</span>
+                <span className="hidden md:inline">{label}</span>
               </button>
             )
           })}
@@ -79,7 +84,7 @@ export function Sidebar({ activePage, onNavigate, agentRunning, theme, onToggleT
             role="status"
             aria-live="polite"
             className={cn(
-              "flex h-[52px] items-center gap-3.5 rounded-xl px-4 text-sm font-semibold border transition-all duration-200 shadow-xs select-none",
+              "flex h-[52px] items-center justify-center md:justify-start gap-3.5 rounded-xl px-0 md:px-4 text-sm font-semibold border transition-all duration-200 shadow-xs select-none",
               agentRunning 
                 ? "bg-badge-success-bg border-[var(--status-success-line)] text-[var(--status-success)]" 
                 : "bg-surface-card border-stroke text-txt-muted"
@@ -92,7 +97,7 @@ export function Sidebar({ activePage, onNavigate, agentRunning, theme, onToggleT
               )} 
               strokeWidth={2} 
             />
-            <span>{agentRunning ? 'Agent running' : 'Agent idle'}</span>
+            <span className="sr-only md:not-sr-only">{agentRunning ? 'Agent running' : 'Agent idle'}</span>
           </div>
         )}
 
@@ -101,22 +106,22 @@ export function Sidebar({ activePage, onNavigate, agentRunning, theme, onToggleT
           type="button"
           onClick={onToggleTheme}
           aria-label={`Toggle to ${theme === 'dark' ? 'light' : 'dark'} mode accessibility configuration`}
-          className="flex h-[52px] items-center gap-3.5 rounded-xl px-4 text-sm font-semibold border border-stroke bg-surface-card hover:border-border-hover text-txt-primary transition-all duration-150 cursor-pointer outline-none w-full select-none"
+          className="flex h-[52px] items-center justify-center md:justify-start gap-3.5 rounded-xl px-0 md:px-4 text-sm font-semibold border border-stroke bg-surface-card hover:border-border-hover text-txt-primary transition-all duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent w-full select-none"
         >
           {theme === 'dark' ? (
             <>
               <Sun className="h-5 w-5 text-txt-muted" strokeWidth={2} aria-hidden="true" />
-              <span>Switch to Light mode</span>
+              <span className="hidden md:inline">Switch to Light mode</span>
             </>
           ) : (
             <>
               <Moon className="h-5 w-5 text-txt-muted" strokeWidth={2} aria-hidden="true" />
-              <span>Switch to Dark mode</span>
+              <span className="hidden md:inline">Switch to Dark mode</span>
             </>
           )}
-        </button>
+          </button>
+          
       </div>
-
     </aside>
   )
 }

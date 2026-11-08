@@ -1,189 +1,95 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useId, useState } from 'react'
 
-// Configuration interface for downstream developers to easily adjust sizing
 interface ShieldLogoProps {
-  /** The width and height scale of the shield logo in pixels. Defaults to 80. */
-  size?: number;
+  /** Width of the logo in pixels. Defaults to 80. */
+  size?: number
 }
 
+// Outline of the Anomalous shield from the Figma design
+const SHIELD_PATH = 'M6 12 Q6 7 11 6 Q26 3 40 2 Q54 3 69 6 Q74 7 74 12 L74 40 Q74 64 40 82 Q6 64 6 40 Z'
+
 /**
- * 1. STATIC GLASS VERSION (ShieldLogo)
- * 
- * An optimized, non-interactive version of the glass shield logo.
- * Completely dependency-free and lightweight for high-performance contexts like sidebars or tables.
+ * The shield artwork itself: green-to-blue gradient, split into four parts.
+ * The gaps are cut out (not painted), so the logo looks right on light and dark backgrounds.
  */
+function ShieldArtwork() {
+  // Unique ids so several logos on one page don't share the same gradient or cut-out
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
+  const gradientId = `shield-gradient-${uid}`
+  const maskId = `shield-gaps-${uid}`
+
+  return (
+    <>
+      <defs>
+        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#1cb144" />
+          <stop offset="55%" stopColor="#26818f" />
+          <stop offset="100%" stopColor="#3a55e6" />
+        </linearGradient>
+        <mask id={maskId}>
+          <rect width="80" height="84" fill="white" />
+          <rect x="37.5" y="0" width="5" height="84" fill="black" />
+          <path d="M0 30 Q40 22 80 30" stroke="black" strokeWidth="5" fill="none" />
+        </mask>
+      </defs>
+      <path d={SHIELD_PATH} fill={`url(#${gradientId})`} mask={`url(#${maskId})`} />
+    </>
+  )
+}
+
+/** Static shield logo, for places where movement isn't wanted. */
 export function ShieldLogo({ size = 80 }: ShieldLogoProps) {
   return (
-    <div
-      aria-label="Glass Shield Logo"
-      style={{
-        width: size,
-        height: size * 1.05,
-        display: 'inline-block',
-      }}
-    >
-      <svg 
-        width="100%" 
-        height="100%" 
-        viewBox="0 0 80 84" 
-        aria-hidden="true" 
-        style={{ overflow: 'visible', display: 'block' }}
-      >
-        <defs>
-          {/* Green-to-blue signature color blend */}
-          <linearGradient id="static-shield-grad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#1cb144" />
-            <stop offset="50%" stopColor="#26818f" />
-            <stop offset="100%" stopColor="#3a55e6" />
-          </linearGradient>
-          
-          {/* Soft shadow to create visual depth and separation from the dark background */}
-          <filter id="static-soft-shadow" x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="8" stdDeviation="6" floodColor="#0c183a" floodOpacity="0.45" />
-            <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#3a55e6" floodOpacity="0.2" />
-          </filter>
-        </defs>
-
-        <g filter="url(#static-soft-shadow)">
-          {/* Outer Gray/Frosted Frame */}
-          <path 
-            d="M6 12 Q6 7 11 6 Q26 3 40 2 Q54 3 69 6 Q74 7 74 12 L74 40 Q74 64 40 82 Q6 64 6 40 Z" 
-            fill="#ffffff" 
-            fillOpacity="0.04"
-            stroke="#ffffff"
-            strokeWidth="1.5"
-            strokeOpacity="0.15"
-          />
-
-          {/* Inner Colorful Crest Body */}
-          <path 
-            d="M11 15 Q26 11 40 10 Q54 11 69 15 L69 40 Q69 59 40 75 Q11 59 11 40 Z" 
-            fill="url(#static-shield-grad)" 
-          />
-
-          {/* Glossy light reflection streak across the top rim */}
-          <path 
-            d="M13 17 Q26 13 40 12 Q54 13 67 17" 
-            fill="none" 
-            stroke="#ffffff" 
-            strokeWidth="1.5" 
-            strokeOpacity="0.45" 
-            strokeLinecap="round"
-          />
-        </g>
-      </svg>
-    </div>
-  );
+    <svg width={size} height={size * 1.05} viewBox="0 0 80 84" role="img" aria-label="Anomalous logo" style={{ display: 'block' }}>
+      <ShieldArtwork />
+    </svg>
+  )
 }
 
 /**
- * 2. INTERNAL SHIELD SPIN VERSION (SpinningShieldLogo)
- * 
- * An interactive glassmorphism shield logo. 
- * The outer gray frame stays completely still.
- * The inner core spins infinitely while hovered.
- * When the mouse leaves, it spins back to flat position.
+ * Shield logo that spins while the mouse is over it, then eases back to face forward.
+ * Stays still for people who have turned on "reduce motion" in their system settings.
  */
 export function SpinningShieldLogo({ size = 80 }: ShieldLogoProps) {
-  const [isHovered, setIsHovered] = useState(false);
-  const [rotationDegrees, setRotationDegrees] = useState(0);
+  const [isHovered, setIsHovered] = useState(false)
+  const [rotationDegrees, setRotationDegrees] = useState(0)
 
   useEffect(() => {
-    let animationFrameId: number;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (prefersReducedMotion) return
 
+    let frameId = 0
     if (isHovered) {
-      // While hovered, continuously accumulate degrees to create an ongoing fluid spin loop
-      const updateRotation = () => {
-        setRotationDegrees((prev) => prev + 2.5); // Tweak this number to change rotation speed
-        animationFrameId = requestAnimationFrame(updateRotation);
-      };
-      animationFrameId = requestAnimationFrame(updateRotation);
+      // Keep turning a little each frame while hovered
+      const spin = () => {
+        setRotationDegrees((prev) => prev + 2.5)
+        frameId = requestAnimationFrame(spin)
+      }
+      frameId = requestAnimationFrame(spin)
     } else {
-      // When hover ends, reset to the nearest full horizontal frontal position (multiples of 360)
-      // This forces the CSS transform transition engine to smoothly slide back to zero degree alignment
-      setRotationDegrees((prev) => {
-        const currentLoops = Math.round(prev / 360);
-        return currentLoops * 360;
-      });
+      // Settle on the nearest full turn so it ends facing forward
+      setRotationDegrees((prev) => Math.round(prev / 360) * 360)
     }
-
-    return () => cancelAnimationFrame(animationFrameId);
-  }, [isHovered]);
+    return () => cancelAnimationFrame(frameId)
+  }, [isHovered])
 
   return (
     <div
-      aria-label="Interactive Spinning Glass Shield Logo"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      style={{
-        width: size,
-        height: size * 1.05,
-        cursor: 'pointer',
-        display: 'inline-block',
-        position: 'relative',
-      }}
+      style={{ width: size, height: size * 1.05, display: 'inline-block' }}
     >
-      <svg 
-        width="100%" 
-        height="100%" 
-        viewBox="0 0 80 84" 
-        aria-hidden="true" 
-        style={{ overflow: 'visible', display: 'block', perspective: '600px' }}
-      >
-        <defs>
-          <linearGradient id="spinning-shield-grad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#1cb144" />
-            <stop offset="50%" stopColor="#26818f" />
-            <stop offset="100%" stopColor="#3a55e6" />
-          </linearGradient>
-          
-          <filter id="spinning-soft-shadow" x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="8" stdDeviation="6" floodColor="#0c183a" floodOpacity="0.45" />
-            <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#3a55e6" floodOpacity="0.2" />
-          </filter>
-        </defs>
-
-        <g filter="url(#spinning-soft-shadow)">
-          {/* STATIC LAYER */}
-          <path 
-            d="M6 12 Q6 7 11 6 Q26 3 40 2 Q54 3 69 6 Q74 7 74 12 L74 40 Q74 64 40 82 Q6 64 6 40 Z" 
-            fill="#ffffff" 
-            fillOpacity="0.04"
-            stroke="#ffffff"
-            strokeWidth="1.5"
-            strokeOpacity="0.15"
-          />
-
-          {/* DYNAMIC LAYER */}
-          <g 
-            style={{ 
-              transformStyle: 'preserve-3d',
-              transformOrigin: '40px 42px',
-              transform: `rotateY(${rotationDegrees}deg)`,
-              // Active linear transition during spin (smooth on exit)
-              transition: isHovered 
-                ? 'none' 
-                : 'transform 0.8s cubic-bezier(0.25, 1, 0.5, 1)'
-            }}
-          >
-            {/* Vibrant inner shield core */}
-            <path 
-              d="M11 15 Q26 11 40 10 Q54 11 69 15 L69 40 Q69 59 40 75 Q11 59 11 40 Z" 
-              fill="url(#spinning-shield-grad)" 
-            />
-
-            {/* Reflection (light streak) */}
-            <path 
-              d="M13 17 Q26 13 40 12 Q54 13 67 17" 
-              fill="none" 
-              stroke="#ffffff" 
-              strokeWidth="1.5" 
-              strokeOpacity="0.45" 
-              strokeLinecap="round"
-            />
-          </g>
+      <svg width="100%" height="100%" viewBox="0 0 80 84" role="img" aria-label="Anomalous logo" style={{ display: 'block', overflow: 'visible' }}>
+        <g
+          style={{
+            transformOrigin: '40px 42px',
+            transform: `rotateY(${rotationDegrees}deg)`,
+            transition: isHovered ? 'none' : 'transform 0.8s cubic-bezier(0.25, 1, 0.5, 1)',
+          }}
+        >
+          <ShieldArtwork />
         </g>
       </svg>
     </div>
-  );
+  )
 }

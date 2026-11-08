@@ -76,6 +76,14 @@ export function ResizableSplitter({
     }
   }, [isDragging, minPercentage, maxPercentage])
 
+  // Arrow keys move the divider too, so it works without a mouse
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+    e.preventDefault()
+    const step = e.key === 'ArrowLeft' ? -2 : 2
+    setLeftWidth((w) => Math.min(Math.max(w + step, minPercentage), maxPercentage))
+  }
+
   const handlePointerDown = (e: React.PointerEvent) => {
     e.preventDefault()
     setIsDragging(true)
@@ -101,25 +109,29 @@ export function ResizableSplitter({
         {leftPanel}
       </div>
 
-      {/* 🎚️ Center Interactive Grab Handle Slider Strip */}
+      {/* Divider: a thin full-height line (as in the Figma design) inside a wider, easy-to-grab area */}
       <div
         onPointerDown={handlePointerDown}
-        className={cn(
-          "w-1.5 hover:w-2 shrink-0 bg-stroke relative transition-all duration-150 cursor-col-resize z-30 group flex items-center justify-center",
-          isDragging && "bg-stroke-hover w-2 ring-4 ring-stroke/20"
-        )}
-        aria-label="Drag control shortcut to resize screen columns side-by-side"
+        onKeyDown={handleKeyDown}
+        tabIndex={0}
+        className="relative z-30 flex w-[9px] -mx-[4px] shrink-0 cursor-col-resize items-stretch justify-center group outline-none"
+        aria-label="Resize the two columns. Use the left and right arrow keys."
         role="separator"
+        aria-orientation="vertical"
         aria-valuenow={Math.round(leftWidth)}
         aria-valuemin={minPercentage}
         aria-valuemax={maxPercentage}
       >
-        {/* Floating visual cue badge matching the central layout style cards */}
         <div className={cn(
-          "absolute h-10 w-5 rounded-md border border-stroke bg-surface-card flex items-center justify-center shadow-xs transition-opacity duration-150 opacity-0 group-hover:opacity-100",
-          isDragging && "opacity-100 border-stroke-hover shadow-md"
+          "w-px h-full bg-stroke transition-colors duration-150 group-hover:bg-stroke-hover group-focus-visible:bg-accent",
+          isDragging && "bg-accent"
+        )} />
+        {/* Small grip that appears on hover or keyboard focus, so people can tell it can be dragged */}
+        <div className={cn(
+          "absolute top-1/2 -translate-y-1/2 h-10 w-5 rounded-md border border-stroke bg-surface-card flex items-center justify-center transition-opacity duration-150 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
+          isDragging && "opacity-100"
         )}>
-          <GripVertical className="h-3 w-3 text-txt-muted group-hover:text-txt-primary" />
+          <GripVertical className="h-3 w-3 text-txt-muted" aria-hidden="true" />
         </div>
       </div>
 

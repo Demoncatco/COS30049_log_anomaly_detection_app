@@ -59,7 +59,7 @@ anomalous = "cli:main"
 # Local AI models, installed via `pip install -e .[llm]` (needed from Assignment 3)
 # Optional because it compiles from C++ (Visual Studio Build Tools on Windows)
 llm = [
-    "llama-cpp-python>=0.3.34",     # Python bindings for llama.cpp (runs quantized GGUF models at native C++ speeds)
+    "llama-cpp-python==0.3.36",     # Python bindings for llama.cpp (runs quantized GGUF models at native C++ speeds)
 ]
 
 # Developer tools, installed via `pip install -e .[dev]`

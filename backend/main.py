@@ -6,6 +6,9 @@ import os
 import anyio
 import psutil
 from pathlib import Path
+
+# The first processor reading is always 0.0, so take one now to make later readings real
+psutil.cpu_percent(interval=None)
 from contextlib import asynccontextmanager
 from typing import Any, Dict, List, Optional
 from fastapi import FastAPI, HTTPException, Depends
@@ -283,6 +286,9 @@ async def get_hardware_specs():
     return {
         "cores": physical_cores,
         "ram_gb": total_system_ram_gb,
+        # Live usage of the whole computer (0-100), shown on the Monitor page as Low / Moderate / High
+        "cpu_percent": psutil.cpu_percent(interval=None),
+        "memory_percent": psutil.virtual_memory().percent,
         "defaults": {
             "threads": safe_thread_default,
             "context": 4096,

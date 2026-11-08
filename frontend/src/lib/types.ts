@@ -2,7 +2,8 @@
 
 export type QueueStatus = 'queued' | 'running' | 'indexed' | 'failed' | 'unchanged';
 export type AgentStatus = 'idle' | 'running'
-export type ResourceLevel = 'Low' | 'Moderate' | 'High'
+// 'Unknown' is shown until the backend reports live processor and memory use
+export type ResourceLevel = 'Low' | 'Moderate' | 'High' | 'Unknown'
 
 export interface QueueItem {
   file_path: string;
@@ -16,14 +17,19 @@ export interface QueueItem {
   truncated: boolean;
   detail: string;
   updated_at: number;
+  // Sidecar metadata fields that /api/logs/files can include (see backend/api/vault.py LogMetadata)
+  file_name?: string;
+  relative_file_path?: string;
+  is_anomaly_suspect?: boolean;
+  security_alerts?: string[];
 }
 
 export interface SessionSummary {
   block_id: string       // Aligns with BLOCK_ID_REGEX validation layer
   score: number          // Higher is closer (0.0 to 1.0)
   flagged: boolean       // Drives layout colors natively
-  cluster: number
-  cluster_name: string
+  cluster: number | null
+  cluster_name: string | null
   ngram_flag: boolean
   num_events: number
   duration_sec: number
@@ -38,17 +44,19 @@ export interface AnomalyFinding {
   description: string
 }
 
-export interface SessionDetail {
-  block_id: string
-  first_timestamp?: string
-  last_timestamp?: string
-  invariants: Record<string, any>
-  first_surprise?: number
-  events: Array<{
-    line_number: number
-    raw_message: string
-    surprise_score?: number
-  }>
+export interface FirstSurprise {
+  position: number       // 0-based step where the N-gram model was first surprised
+  event: string          // The event that happened there ('</s>' means the session ended)
+  expected: string[]     // Events that normal sessions usually had at this step
+}
+
+// Matches backend/services/detection.py SessionDetail: events are event IDs ("E5"), not log lines
+export interface SessionDetail extends SessionSummary {
+  first_timestamp: string
+  last_timestamp: string
+  invariants: Record<string, number>
+  first_surprise?: FirstSurprise | null
+  events: string[]
   events_truncated: boolean
 }
 
@@ -75,6 +83,7 @@ export interface AnalysisOverviewResponse {
   took_sec: number
   model_version: string
   top_flagged: SessionSummary[]
+  score_bins?: number[]  // Session counts per 0.1 score band, used by the results histogram
 }
 
 export interface SessionPageResponse {
@@ -97,6 +106,8 @@ export interface RecentAlert {
   label: string
   anomalyCount: number
   timeAgo: string
+  // 'checked' = analysed; 'unsupported' = not a format the models can read; 'failed' = the check didn't work
+  outcome?: 'checked' | 'unsupported' | 'failed'
 }
 
 export interface AgentState {
@@ -105,8 +116,11 @@ export interface AgentState {
   availableModels: { value: string; label: string }[]
   processorUse: ResourceLevel
   memoryUse: ResourceLevel
-  currentFile?: { name: string; progress: number }
+  // File being worked on now. 'stage' is used for the wording, because the backend doesn't report an exact percentage yet.
+  currentFile?: { name: string; progress: number; stage: 'waiting' | 'processing' }
   recentAlerts: RecentAlert[]
+  // False when the app can't reach the backend, so the Monitor can say so instead of looking "idle"
+  connected?: boolean
 }
 
 export interface ModelSelectionResponse {
