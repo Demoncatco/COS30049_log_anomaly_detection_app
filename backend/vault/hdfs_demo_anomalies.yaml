@@ -1,4 +1,4 @@
-uuid: log-28c29388
+uuid: log-bcb9220b
 log_format: hdfs
 file_name: hdfs_demo_anomalies.log
 file_size_bytes: 1489022

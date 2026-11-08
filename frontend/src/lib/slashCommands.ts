@@ -25,8 +25,8 @@ export type RouterTool =
 export type ArgKind = 'logFile' | 'blockId' | 'text'
 
 export interface SlashCommand {
-  name: string // what the user types
-  aliases: string[] // other names that also work
+  name: string // what the user types, e.g. "/check"
+  aliases: string[] // other names that also work, e.g. older "/list"
   args: { name: string; kind: ArgKind; optional?: boolean }[]
   summary: string // shown in the suggestions list
   example: string
@@ -218,4 +218,114 @@ export function buildCommandMessage(p: ParsedCommand): string {
 /** Builds the message for a normal question when a file is picked in "Ask about". */
 export function buildScopedQuestion(question: string, scopeFile: string): string {
   return `${question}\n\n(This question is about the log file "${scopeFile}".)`
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Tab completion: suggestions for what the user is typing
+// ---------------------------------------------------------------------------------------------------
+
+export interface Suggestion {
+  id: string
+  kind: 'command' | 'file' | 'block' | 'hint' // 'hint' is a tip only, it can't be chosen
+  label: string // main text, e.g. "/check" or a file name
+  detail?: string // extra info, e.g. "<file.log>" or where a block id came from
+  description?: string
+  insertText?: string // what the input becomes when this is chosen
+}
+
+export interface SuggestionContext {
+  files: string[] // stored .log files the tools can use
+  scopeFile?: string // file picked in "Ask about", listed first
+  blocks: { id: string; source: string }[] // known block ids and where they came from
+}
+
+const MAX_SUGGESTIONS = 8
+
+// "<file.log>" style text showing a command's arguments
+export const argsHint = (c: SlashCommand) =>
+  c.args.map((a) => (a.optional ? `[${a.name}]` : `<${a.name}>`)).join(' ')
+
+/** Suggestions for the current input. Empty when nothing useful can be suggested (so Enter sends). */
+export function getSuggestions(input: string, ctx: SuggestionContext): Suggestion[] {
+  if (!input.startsWith('/')) return []
+  const hasSpace = /\s/.test(input)
+
+  // Still typing the command name: show matching commands
+  if (!hasSpace) {
+    const typed = input.toLowerCase()
+    const exact = findCommand(typed)
+    if (exact && exact.args.length === 0) return [] // e.g. "/files" is complete, Enter sends it
+    return SLASH_COMMANDS
+      .filter((c) => c.name.startsWith(typed) || c.aliases.some((a) => a.startsWith(typed)))
+      .map((c) => ({
+        id: `cmd-${c.name}`,
+        kind: 'command' as const,
+        label: c.name,
+        detail: argsHint(c),
+        description: c.summary,
+        insertText: c.args.length ? `${c.name} ` : c.name,
+      }))
+  }
+
+  // Typing the arguments of a command
+  const [word, ...rest] = input.split(/\s+/)
+  const command = findCommand(word)
+  if (!command) return []
+  const endsWithSpace = /\s$/.test(input)
+  const words = rest.filter(Boolean)
+  const current = endsWithSpace ? '' : words[words.length - 1] ?? ''
+  const before = endsWithSpace ? words : words.slice(0, -1)
+  const base = [command.name, ...before].join(' ')
+  const needle = current.toLowerCase()
+
+  const fileSuggestions = (detail?: string): Suggestion[] => {
+    // The "Ask about" file comes first
+    const ordered = ctx.scopeFile && ctx.files.includes(ctx.scopeFile)
+      ? [ctx.scopeFile, ...ctx.files.filter((f) => f !== ctx.scopeFile)]
+      : ctx.files
+    return ordered
+      .filter((f) => f.toLowerCase().includes(needle) && f.toLowerCase() !== needle)
+      .slice(0, MAX_SUGGESTIONS)
+      .map((f) => ({
+        id: `file-${f}`,
+        kind: 'file' as const,
+        label: f,
+        detail: f === ctx.scopeFile ? 'picked in "Ask about"' : detail,
+        insertText: `${base} ${f}`,
+      }))
+  }
+
+  const argIndex = before.length
+  const arg = command.args[0]?.kind === 'text' ? command.args[0] : command.args[argIndex]
+  if (!arg) return []
+
+  if (arg.kind === 'logFile') {
+    if (ctx.files.length === 0) {
+      return [{ id: 'hint-nofiles', kind: 'hint', label: 'No log files stored yet. Upload one on the Upload & search page.' }]
+    }
+    const found = fileSuggestions()
+    if (found.length === 0 && needle && !ctx.files.some((f) => f.toLowerCase() === needle)) {
+      return [{ id: 'hint-nomatch', kind: 'hint', label: `No stored .log file matches "${current}". Type /files to see them.` }]
+    }
+    return found
+  }
+
+  if (arg.kind === 'blockId') {
+    if (ctx.blocks.length === 0) {
+      return [{ id: 'hint-noblocks', kind: 'hint', label: 'No flagged blocks yet. Run /check on a log file first, then they appear here.' }]
+    }
+    return ctx.blocks
+      .filter((b) => b.id.toLowerCase().includes(needle) && b.id.toLowerCase() !== needle)
+      .slice(0, MAX_SUGGESTIONS)
+      .map((b) => ({ id: `block-${b.id}`, kind: 'block' as const, label: b.id, detail: b.source, insertText: `${base} ${b.id}` }))
+  }
+
+  // Search words: a tip at first, then files that match, for searching just one file
+  if (before.length === 0 && !current) {
+    return [{ id: 'hint-search', kind: 'hint', label: 'Type the words to look for, e.g. failed to delete block. You can add a .log file name at the end.' }]
+  }
+  if (before.length > 0 && needle.length >= 2) {
+    return fileSuggestions('search only this file').filter((s) => s.label.toLowerCase().startsWith(needle))
+  }
+  return []
 }
