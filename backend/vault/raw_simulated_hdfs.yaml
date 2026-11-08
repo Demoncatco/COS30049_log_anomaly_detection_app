@@ -1,6 +1,0 @@
-uuid: log-58178019
-log_format: hdfs
-file_name: raw_simulated_hdfs.log
-file_size_bytes: 71088
-is_anomaly_suspect: false
-security_alerts: []
