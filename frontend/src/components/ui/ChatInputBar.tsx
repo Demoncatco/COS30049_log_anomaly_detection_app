@@ -66,14 +66,14 @@ export function ChatInputBar({
     <form
       onSubmit={handleSubmit}
       className={cn(
-        "w-full bg-surface-card border border-stroke rounded-xl p-3 flex items-end gap-3 transition-all duration-150",
-        "focus-within:border-border-hover focus-within:ring-2 focus-within:ring-stroke/20",
+        "w-full bg-surface-card border border-stroke rounded-[16px] p-3 flex items-end gap-3 transition-all duration-150",
+        "focus-within:border-stroke-hover focus-within:ring-2 focus-within:ring-accent/40",
         className
       )}
     >
       <div className="flex-1 relative">
         <label htmlFor="registry-chat-input" className="sr-only">
-          Message input stream prompt
+          Message
         </label>
         <textarea
           id="registry-chat-input"
@@ -84,7 +84,7 @@ export function ChatInputBar({
           placeholder={isProcessing ? 'Waiting for inference response...' : placeholder}
           disabled={isProcessing}
           rows={1}
-          className="w-full max-h-40 min-h-[44px] resize-none bg-transparent py-2 px-3 text-sm text-txt-primary placeholder:text-txt-muted focus:outline-none disabled:text-txt-muted font-sans tracking-wide leading-relaxed"
+          className="w-full max-h-40 min-h-[48px] resize-none !bg-transparent !border-0 py-2.5 px-3 text-[18px] text-txt-primary focus:!outline-none disabled:text-txt-muted font-sans leading-relaxed"
         />
       </div>
 
@@ -94,20 +94,21 @@ export function ChatInputBar({
             type="button"
             variant="destructive"
             onClick={onAbort}
-            aria-label="Terminate ongoing text stream process pipeline"
-            className="h-10 w-10 p-0 rounded-lg flex items-center justify-center"
+            aria-label="Stop the answer"
+            className="h-12 w-12 p-0 rounded-[12px] flex items-center justify-center"
           >
-            <Square className="h-4 w-4 fill-current text-white" aria-hidden="true" />
+            <Square className="h-4 w-4 fill-current" aria-hidden="true" />
           </Button>
         ) : (
+          // Blue send button with a white icon, readable in both themes
           <Button
             type="submit"
             variant="primary"
             disabled={!value.trim() || isProcessing}
-            aria-label="Dispatch message evaluation buffer upstream"
-            className="h-10 w-10 p-0 rounded-lg flex items-center justify-center"
+            aria-label="Send message"
+            className="h-12 w-12 p-0 rounded-[12px] flex items-center justify-center !bg-accent !text-white"
           >
-            <Send className="h-4 w-4 text-white" aria-hidden="true" />
+            <Send className="h-5 w-5" aria-hidden="true" />
           </Button>
         )}
       </div>

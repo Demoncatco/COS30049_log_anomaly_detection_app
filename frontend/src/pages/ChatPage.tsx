@@ -47,7 +47,7 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
 
   // Map real file data items into clean layout parameter configurations for DropdownMenu
   const scopeOptions = [
-    { value: 'all', label: 'All logs context' },
+    { value: 'all', label: 'All log files' },
     ...sessions
       .filter((s) => !!(s as any).uuid) // Only expose successfully registered files
       .map((s) => {
@@ -112,15 +112,16 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
       
       {/* Top filter and configuration navbar control bar area */}
       <div className="flex shrink-0 items-center gap-4 border-b border-stroke px-10 pb-5 pt-10 select-none">
-        <span className="text-[24px] text-txt-muted font-semibold">Ask about</span>
+        <span className="text-[24px] text-txt-muted">Ask about</span>
         
         {/* Selector panel allows anchoring prompts to a standalone repository track */}
         <div className="w-[320px]">
           <DropdownMenu
+            size="large"
             options={scopeOptions}
             selectedValue={scopeId}
             onChange={setScopeId}
-            labelPlaceholder="Select target logs..."
+            labelPlaceholder="Choose a log file..."
           />
         </div>
 
@@ -129,7 +130,7 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
             variant="secondary"
             onClick={clearHistory}
             disabled={isSending}
-            className="ml-auto h-[56px] px-6 text-[20px] font-bold rounded-[12px] border border-stroke bg-surface-card"
+            className="ml-auto h-[56px] px-6 text-[20px] font-bold rounded-[10px] border border-stroke bg-transparent hover:bg-surface-card"
           >
             New chat
           </Button>
@@ -141,9 +142,10 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
         {messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-4 text-center select-none">
             <Bot className="h-16 w-16 text-txt-muted" strokeWidth={1.5} aria-hidden="true" />
-            <p className="text-[32px] font-bold text-white tracking-tight">Ask Anomalous about your log files</p>
-            <p className="max-w-[560px] text-[20px] text-txt-muted font-medium leading-relaxed">
-              Pick a log target above to ask a scoped question, or leave it on "All logs context" for cross-repository inquiries.
+            <p className="text-[32px] font-bold text-txt-primary">Ask Anomalous about your log files</p>
+            <p className="max-w-[560px] text-[20px] text-txt-muted leading-relaxed">
+              Pick a log file above to ask about that file, or leave it on "All log files" for a general question.
+              Type /list or /anomalies for quick questions.
             </p>
           </div>
         ) : (
@@ -154,8 +156,8 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
               {/* Render clear diagnostic error alert cards */}
               if (msg.role === 'error') {
                 return (
-                  <AlertCard key={msg.id} variant="error" className="design-alert-row-error p-4">
-                    <p className="text-[18px] text-white font-medium">{msg.content}</p>
+                  <AlertCard key={msg.id} variant="error" className="p-4">
+                    <p className="text-[18px] text-txt-primary">{msg.content}</p>
                   </AlertCard>
                 )
               }
@@ -164,7 +166,7 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
                 return (
                   <div
                     key={msg.id}
-                    className="ml-auto w-fit max-w-[80%] whitespace-pre-wrap rounded-[16px] border border-stroke bg-surface-card/40 px-5 py-3 text-[20px] text-white font-medium"
+                    className="ml-auto w-fit max-w-[80%] whitespace-pre-wrap rounded-[16px] border border-stroke px-5 py-3 text-[20px] text-txt-primary"
                   >
                     {msg.content}
                   </div>
@@ -172,12 +174,13 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
               }
 
               return (
-                <div key={msg.id} className="rounded-[16px] bg-surface-card p-5 text-[18px] leading-relaxed text-white font-medium shadow-xs">
+                <div key={msg.id} className="rounded-[16px] bg-surface-card p-5 text-[18px] leading-relaxed text-txt-primary">
                   
                   {/* Visual model source indicator chips (router vs parser tags) */}
                   {msg.modelSource && (
-                    <div className="mb-3 text-xs font-mono font-bold tracking-wider text-txt-muted uppercase">
-                      ⚡ Agent Core: {msg.modelSource}
+                    // Small label showing which AI step wrote this part (finding files, or writing the answer)
+                    <div className="mb-3 text-[14px] font-semibold text-txt-muted">
+                      {msg.modelSource === 'router' ? 'Finding the right files' : 'Answer'}
                     </div>
                   )}
 
@@ -196,15 +199,15 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
                           )
                         }
                         return (
-                          <code className="rounded bg-surface border border-stroke px-1.5 py-0.5 font-mono text-[15px] text-white font-semibold" {...props}>
+                          <code className="rounded bg-surface border border-stroke px-1.5 py-0.5 font-mono text-[15px] text-txt-primary" {...props}>
                             {children}
                           </code>
                         )
                       },
-                      ul: ({ children }) => <ul className="my-2 list-disc space-y-1.5 pl-6 text-white/90">{children}</ul>,
-                      ol: ({ children }) => <ol className="my-2 list-decimal space-y-1.5 pl-6 text-white/90">{children}</ol>,
-                      p: ({ children }) => <p className="mb-2.5 last:mb-0 leading-relaxed text-white/90">{children}</p>,
-                      strong: ({ children }) => <strong className="font-bold text-white tracking-wide">{children}</strong>,
+                      ul: ({ children }) => <ul className="my-2 list-disc space-y-1.5 pl-6">{children}</ul>,
+                      ol: ({ children }) => <ol className="my-2 list-decimal space-y-1.5 pl-6">{children}</ol>,
+                      p: ({ children }) => <p className="mb-2.5 last:mb-0 leading-relaxed">{children}</p>,
+                      strong: ({ children }) => <strong className="font-bold">{children}</strong>,
                     }}
                   >
                     {msg.content}
@@ -214,8 +217,8 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
             })}
 
             {isSending && (
-              <p className="flex items-center gap-2.5 text-[18px] text-txt-muted font-medium select-none">
-                <Bot className="h-5 w-5 className='animate-pulse' text-emerald-400" aria-hidden="true" />
+              <p className="flex items-center gap-2.5 text-[18px] text-txt-muted select-none">
+                <Bot className="h-5 w-5 animate-pulse text-[var(--status-success)]" aria-hidden="true" />
                 <span className="animate-pulse">Thinking...</span>
               </p>
             )}
@@ -233,7 +236,7 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
             onSend={handleSend}
             isProcessing={isSending}
             onAbort={abortGeneration}
-            placeholder={isSending ? 'Generating real-time agent diagnostics response...' : 'Type /list, /anomalies, or ask a question...'}
+            placeholder={isSending ? 'Writing the answer...' : 'Ask a question, or type /list or /anomalies...'}
           />
         </div>
       </div>

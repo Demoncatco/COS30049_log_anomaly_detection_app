@@ -13,6 +13,8 @@ interface TaskQueueProps {
   emptyMessage?: string
   /** Structural class extension hooks for broad external grid adjustments */
   className?: string
+  /** 'plain' drops the boxed header so rows sit straight on the page, as in the Figma design */
+  variant?: 'panel' | 'plain'
 }
 
 /**
@@ -25,8 +27,22 @@ export function TaskQueue({
   count, 
   maxHeightClass = "max-h-[350px]", 
   emptyMessage = "Pipeline infrastructure standby",
-  className 
+  className,
+  variant = 'panel'
 }: TaskQueueProps) {
+  // Plain version: just the list of rows, or a short message when there is nothing yet
+  if (variant === 'plain') {
+    return (
+      <div className={cn("w-full", className)}>
+        {count === 0 ? (
+          <p className="text-[20px] text-txt-muted">{emptyMessage}</p>
+        ) : (
+          children
+        )}
+      </div>
+    )
+  }
+
   return (
     <div className={cn("w-full border border-stroke bg-surface-card/20 rounded-xl overflow-hidden flex flex-col shadow-xs transition-all duration-150 animate-fade-in", className)}>
       {/* Header bar mapping full queue parameter metadata tracking metrics */}

@@ -6,19 +6,45 @@
 import { useEffect, useState } from 'react'
 // Import structural and atomic design system components from the core registry
 import { TabPanel } from '../components/layout/TabPanel'
-import { Dropzone, SearchBar, TaskQueue, TaskRow, ClickableCard, ProgressBar, ResizableSplitter } from '../components/ui'
+import { Dropzone, SearchBar, TaskQueue, TaskRow, ClickableCard, ResizableSplitter } from '../components/ui'
 import { searchSessions, uploadLogFile } from '../services/api'
 import type { QueueItem } from '../lib/types'
+import type { FileCheck } from '../hooks/useAgentMonitor'
 
 interface UploadPageProps {
   onOpenSession: (relativeFilePath: string) => void
   refreshSignal: number
+  // Anomaly result for each file (same as the Monitor page), keyed by file path
+  fileChecks?: Record<string, FileCheck>
+}
+
+// Lets long file names wrap after "_" or "." (e.g. "raw_simulated_" / "hdfs.log") instead of mid-word
+function withLineBreaks(name: string) {
+  return name.split(/(?<=[_.])/).map((part, i) => (
+    <span key={i}>{part}<wbr /></span>
+  ))
+}
+
+// Decides a session row's colour and wording from the anomaly check.
+// Red or green only for a real result; anything not checked gets a neutral row, so it is never wrongly "Clear".
+function describeCheck(check: FileCheck | undefined, filePath: string): { tone: 'flag' | 'clear' | 'neutral'; text: string } {
+  if (check?.kind === 'checked') {
+    if (check.anomalies > 0) {
+      return { tone: 'flag', text: `${check.anomalies} ${check.anomalies === 1 ? 'anomaly' : 'anomalies'}` }
+    }
+    return { tone: 'clear', text: 'Clear' }
+  }
+  if (check?.kind === 'checking') return { tone: 'neutral', text: 'Checking...' }
+  if (check?.kind === 'unsupported') return { tone: 'neutral', text: 'Not supported yet' }
+  if (check?.kind === 'failed') return { tone: 'neutral', text: "Couldn't check" }
+  if (/\.csv(\.gz)?$/i.test(filePath)) return { tone: 'neutral', text: 'Not checked' } // the models don't read CSV files
+  return { tone: 'neutral', text: 'Waiting to be checked' }
 }
 
 // Background polling frequency (3 seconds) for responsive status updates
 const QUEUE_POLL_MS = 3000
 
-export default function UploadPage({ onOpenSession, refreshSignal }: UploadPageProps) {
+export default function UploadPage({ onOpenSession, refreshSignal, fileChecks = {} }: UploadPageProps) {
   const [queue, setQueue] = useState<QueueItem[]>([])
   const [query, setQuery] = useState<string>('')
 
@@ -77,33 +103,25 @@ export default function UploadPage({ onOpenSession, refreshSignal }: UploadPageP
   // 1. LEFT SIDEBAR: Handles uploading raw logs and tracking file status updates
   const fileUploadColumn = (
     <section aria-label="Upload" className="w-full h-full overflow-y-auto px-10 pb-10 pt-12">
-      <h2 className="text-[28px] font-semibold text-txt-muted tracking-tight">Upload a log file</h2>
+      <h2 className="text-[28px] leading-tight text-txt-muted">Upload a log file</h2>
       
-      {/* Universal uploader widget accepts structured network logs and binary archives */}
-      <Dropzone 
-        onFilesAccepted={handleFile}
-        acceptedMimeTypes={[
-          'text/plain', 
-          'text/csv', 
-          'application/x-gzip', 
-          'application/gzip', 
-          'application/zip', 
-          '.csv', 
-          '.log', 
-          '.gz', 
-          '.zip'
-        ]}
-        promptMessage="Choose Log, CSV, or Archive (.zip, .gz)"
-        helperMessage=""
-        className="h-[120px] bg-transparent border-stroke text-txt-primary"
-      />
+      {/* Only the file types the backend can read today (.zip and .gz are not supported yet) */}
+      <div className="mt-3">
+        <Dropzone 
+          variant="prominent"
+          onFilesAccepted={handleFile}
+          acceptedMimeTypes={['text/plain', 'text/csv', '.log', '.csv', '.txt']}
+          promptMessage="Choose log file"
+          helperMessage=".log, .csv or .txt"
+        />
+      </div>
       
-      <h2 className="mt-16 text-[28px] font-semibold text-txt-muted tracking-tight">Queue</h2>
+      <h2 className="mt-16 text-[28px] leading-tight text-txt-muted">Queue</h2>
       
-      {/* Displays processing records on disk without reading whole gigabyte files into memory */}
-      <TaskQueue count={queue.length} emptyMessage="No log files in pipeline. Choose a log file above to start.">
+      {/* Each row fills with navy as the file is processed (Figma design) */}
+      <TaskQueue variant="plain" className="mt-3" count={queue.length} emptyMessage="No files yet. Choose a log file above to start.">
         {queue.length > 0 && (
-          <div className="mt-3 space-y-5">
+          <div className="space-y-5">
             {queue.map((item, idx) => {
               const targetPath = item?.file_path || (item as any)?.relative_file_path || (item as any)?.filePath || '';
               const fileName = (item as any)?.file_name || targetPath.split('/').pop() || 'Processing log...';
@@ -117,7 +135,7 @@ export default function UploadPage({ onOpenSession, refreshSignal }: UploadPageP
               let subtitleStatusMessage = "Analyzing file layout stream & generating vectors...";
               let rowVariant: 'default' | 'active' | 'completed' = 'active';
               let customIndicatorNode = (
-                <div className="h-4 w-4 border-2 border-[var(--status-success)] border-t-transparent rounded-full animate-spin" />
+                <div className="h-6 w-6 border-2 border-txt-primary border-t-transparent rounded-full animate-spin" aria-hidden="true" />
               );
 
               if (isFullyIndexed || item?.status === 'indexed' || item?.status === 'unchanged') {
@@ -125,7 +143,7 @@ export default function UploadPage({ onOpenSession, refreshSignal }: UploadPageP
                 subtitleStatusMessage = "Analysis Complete (Indexed)";
                 rowVariant = 'completed';
                 customIndicatorNode = (
-                  <svg className="h-5 w-5 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                  <svg className="h-7 w-7 text-txt-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                   </svg>
                 );
@@ -134,22 +152,21 @@ export default function UploadPage({ onOpenSession, refreshSignal }: UploadPageP
                 subtitleStatusMessage = "Staged in database queue...";
                 rowVariant = 'default';
                 customIndicatorNode = (
-                  <div className="h-2 w-2 rounded-full bg-txt-muted animate-pulse" />
+                  <div className="h-2.5 w-2.5 rounded-full bg-txt-muted animate-pulse" aria-hidden="true" />
                 );
               }
 
               const elementKey = targetPath || `queue-item-idx-${idx}`;
 
               return (
-                <div key={elementKey} className="space-y-2">
-                  <TaskRow 
-                    title={fileName} 
-                    subtitle={subtitleStatusMessage}
-                    variant={rowVariant}
-                    statusIndicator={customIndicatorNode}
-                  />
-                  <ProgressBar progress={progressValue} />
-                </div>
+                <TaskRow 
+                  key={elementKey}
+                  title={fileName} 
+                  subtitle={subtitleStatusMessage}
+                  variant={rowVariant}
+                  statusIndicator={customIndicatorNode}
+                  progress={progressValue}
+                />
               );
             })}
           </div>
@@ -161,21 +178,23 @@ export default function UploadPage({ onOpenSession, refreshSignal }: UploadPageP
   // 2. RIGHT SIDEBAR: Filtering panels and navigation triggers for processing results
   const searchSessionsColumn = (
     <section aria-label="Search" className="w-full h-full overflow-y-auto px-10 pb-10 pt-12">
-      <h2 className="text-[28px] font-semibold text-txt-muted tracking-tight">Search by</h2>
+      <h2 className="text-[28px] leading-tight text-txt-muted">Search by</h2>
       
-      <div className="mt-3 custom-search-wrapper">
+      {/* The list below filters by file name, so the hint says exactly that */}
+      <div className="mt-3">
         <SearchBar 
+          size="large"
           value={query}
           onChange={(q: string) => setQuery(q)}
-          placeholder="ip, username, or error keyword..."
+          placeholder="Search by file name..."
         />
       </div>
 
-      <h2 className="mt-16 text-[28px] font-semibold text-txt-muted tracking-tight">Matching sessions</h2>
+      <h2 className="mt-16 text-[28px] leading-tight text-txt-muted">Matching sessions</h2>
       
       {/* Verify container size against authentic indexed records only */}
       {queue.filter(item => (item as any).file_name && (item as any).uuid !== null && (item as any).uuid !== undefined).length === 0 ? (
-        <p className="mt-3 text-[20px] text-txt-muted">No sessions ready for review.</p>
+        <p className="mt-3 text-[20px] text-txt-muted">No sessions ready yet. Uploaded files appear here once they are processed.</p>
       ) : (
         <div className="mt-3 space-y-5">
           {queue
@@ -192,21 +211,27 @@ export default function UploadPage({ onOpenSession, refreshSignal }: UploadPageP
             .map((s, idx) => {
               const targetPath = s.file_path || (s as any).relative_file_path || '';
               const displayName = (s as any).file_name || targetPath.split('/').pop() || 'Log Target';
-              const isSuspect = (s as any).is_anomaly_suspect === true || ((s as any).security_alerts?.length > 0);
-              const alertsCount = (s as any).security_alerts?.length || 0;
+              const { tone, text } = describeCheck(fileChecks[targetPath], targetPath);
               const elementKey = targetPath || `search-session-idx-${idx}`;
+              const rowStyle =
+                tone === 'flag' ? 'design-alert-row-error'
+                : tone === 'clear' ? 'design-alert-row-success'
+                : 'rounded-[12px] border border-stroke bg-transparent hover:bg-surface-card/50';
 
               return (
+                // Red = anomalies found, green = checked and clear, outlined = not checked (with the reason).
+                // The words on the right mean colour is never the only signal.
                 <ClickableCard 
                   key={elementKey} 
                   showArrow={true}
                   onClick={() => onOpenSession(targetPath)}
-                  className={isSuspect ? "design-alert-row-error" : "design-alert-row-success"}
+                  className={`min-h-[65px] px-4 py-2 ${rowStyle}`}
                 >
-                  <div className="flex justify-between items-center w-full pr-2 text-white">
-                    <span className="text-[24px] font-bold">{displayName}</span>
-                    <span className="text-[20px] text-white/90">
-                      {isSuspect ? `${alertsCount} flags` : 'clear'}
+                  <div className="flex justify-between items-center gap-4 w-full">
+                    {/* Long names wrap onto a second line instead of being cut off, so every file stays identifiable */}
+                    <span className="min-w-0 text-[28px] font-bold leading-tight whitespace-normal break-words">{withLineBreaks(displayName)}</span>
+                    <span className={`text-[18px] shrink-0 ${tone === 'neutral' ? 'text-txt-muted' : 'opacity-90'}`}>
+                      {text}
                     </span>
                   </div>
                 </ClickableCard>
@@ -218,8 +243,10 @@ export default function UploadPage({ onOpenSession, refreshSignal }: UploadPageP
   )
 
   return (
-    <TabPanel isFluid={true} className="p-0 w-full min-h-full flex items-start overflow-hidden">
+    // Full-height page so each column scrolls on its own and the divider reaches the bottom
+    <TabPanel isFluid={true} className="p-0 h-full">
       <ResizableSplitter 
+        className="h-full"
         leftPanel={fileUploadColumn} 
         rightPanel={searchSessionsColumn}
         initialLeftWidth={50} 

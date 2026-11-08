@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 
 // Core structural layout wrappers imported directly from the architectural design kit
 import { AppLayout, PersistentTabs, Sidebar, type PageId } from './components/layout'
@@ -9,18 +9,17 @@ import ResultsPage from './pages/ResultsPage'
 import MonitorPage from './pages/MonitorPage'
 import ChatPage from './pages/ChatPage'
 
-// Local container state definitions and asynchronous API orchestration endpoints
-import { getAgentState, setAgentModel, startAgent, stopAgent } from './services/api'
-import type { AgentState } from './lib/types'
+// Model switching (kept for a future settings panel)
+import { setAgentModel } from './services/api'
+
+// Gathers backend status, current file and recent results for the Monitor page and sidebar
+import { useAgentMonitor } from './hooks/useAgentMonitor'
 
 // Centralized design system token sheets and global input sanitization base layers
 import './styles/index.css'
 
 // Runtime zero-rebuild theme toggle context subscription logic hook
 import { useTheme } from './hooks/useTheme'
-
-// Reduce infrastructure telemetry polling frequency to 15 seconds
-const AGENT_POLL_MS = 15000
 
 export default function App() {
   // Establish current runtime color preferences on a single document tree layer
@@ -36,49 +35,9 @@ export default function App() {
   // Bumping this signal token variable tells background tabs to sync records when data deletes
   const [sessionsRefreshSignal, setSessionsRefreshSignal] = useState(0)
 
-  // Inference worker status state cache used to drive continuous sidebar indicator badges
-  const [agent, setAgent] = useState<AgentState | null>(null)
-  const [isAgentBusy, setIsAgentBusy] = useState(false)
-
-  // Verify container backend status flags continuously on an isolated async interval loop
-  useEffect(() => {
-    let cancelled = false
-    let timerId: number | null = null; // Browser-safe numeric tracker type
-
-    const poll = () => {
-      getAgentState()
-        .then((health) => {
-          if (cancelled) return
-          
-          const structuredState: AgentState = {
-            status: health.status === 'ready' ? 'running' : 'idle',
-            model: health.router_model || 'GGUF Router Pool',
-            availableModels: [
-              { value: 'router', label: `Router: ${health.router_model}` },
-              { value: 'parser', label: `Parser: ${health.parser_model}` }
-            ],
-            processorUse: health.vector_store === 'ready' ? 'Moderate' : 'Low',
-            memoryUse: health.indexer === 'ready' ? 'Moderate' : 'Low',
-            recentAlerts: []
-          }
-          setAgent(structuredState)
-        })
-        .catch((err) => {
-          console.warn("FastAPI gateway is offline. De-escalating telemetry loops.", err)
-          if (timerId !== null) {
-            clearInterval(timerId) // Gracefully clear interval loops when the server is turned off
-          }
-        })
-    }
-
-    poll()
-    timerId = window.setInterval(poll, AGENT_POLL_MS)
-
-    return () => {
-      cancelled = true
-      if (timerId !== null) clearInterval(timerId)
-    }
-  }, [])
+  // Backend status, current file and recent results. Re-checks straight away when a file is deleted.
+  // fileChecks is shared with the Upload page so both pages show the same anomaly result for a file.
+  const { agent, isBusy: isAgentBusy, toggleAgent: handleToggleAgent, fileChecks } = useAgentMonitor(sessionsRefreshSignal)
 
   // Explicit layout callbacks to protect active routing operations from garbage collection
   const openSession = useCallback((relativeFilePath: string) => {
@@ -96,15 +55,6 @@ export default function App() {
     setActivePage('upload')
   }, [])
 
-  const handleToggleAgent = async () => {
-    if (!agent) return
-    setIsAgentBusy(true)
-    // Run simple legacy toggle fallback wrapper streams cleanly
-    const fallbackResult = agent.status === 'running' ? await stopAgent() : await startAgent();
-    setAgent((prev) => prev ? { ...prev, status: fallbackResult.status === 'ready' ? 'running' : 'idle' } : null);
-    setIsAgentBusy(false)
-  }
-
   const handleChangeModel = async (modelPath: string) => {
     // Triggers hot-swapping down into our central gateway routing weights
     const result = await setAgentModel('router', modelPath)
@@ -117,7 +67,7 @@ export default function App() {
   const dashboardTabs = [
     {
       id: 'upload',
-      content: <UploadPage onOpenSession={openSession} refreshSignal={sessionsRefreshSignal} />
+      content: <UploadPage onOpenSession={openSession} refreshSignal={sessionsRefreshSignal} fileChecks={fileChecks} />
     },
     {
       id: 'results',
@@ -125,6 +75,7 @@ export default function App() {
         <ResultsPage
           relativeFilePath={selectedFilePath}
           blockId={selectedBlockId}
+          onOpenSession={openSession} // lets files listed on the Results landing page open directly
           onBack={goToUpload}
           onOpenSession={openSession}
           onDeleted={() => {
@@ -146,7 +97,7 @@ export default function App() {
         />
       ) : (
         <div className="p-10 text-lg text-txt-muted flex items-center justify-center h-full w-full">
-          <span className="animate-pulse-subtle">Synchronizing container agent status telemetry...</span>
+          <span className="animate-pulse-subtle">Checking Anomalous's status...</span>
         </div>
       )
     },

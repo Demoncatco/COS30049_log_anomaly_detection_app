@@ -15,10 +15,10 @@ const NAV_ITEMS: { id: PageId; label: string; icon: ComponentType<{ className?: 
 interface SidebarProps {
   activePage: PageId
   onNavigate: (page: PageId) => void
-  agentRunning: boolean | null // null while the first container state lookup initializes
-  /** Active runtime evaluation state token tracking light or dark mode */
+  agentRunning: boolean | null // null while the first status check is still loading
+  /** Which theme is showing now */
   theme: 'light' | 'dark'
-  /** Continuous callback link used to toggle central token palette shifts */
+  /** Switches between light and dark mode */
   onToggleTheme: () => void
 }
 
@@ -119,9 +119,25 @@ export function Sidebar({ activePage, onNavigate, agentRunning, theme, onToggleT
               <span className="hidden md:inline">Switch to Dark mode</span>
             </>
           )}
-        </button>
-      </div>
+        >
+          <Lightbulb className={cn('h-8 w-8 shrink-0', agentRunning && 'animate-pulse-subtle')} strokeWidth={1.5} aria-hidden="true" />
+          {agentRunning ? 'Agent running' : 'Agent idle'}
+        </div>
+      )}
 
+      {/* Light/dark switch, pushed to the bottom of the sidebar */}
+      <button
+        type="button"
+        onClick={onToggleTheme}
+        className="mt-auto flex h-[52px] w-full items-center gap-3 rounded-[18px] border border-stroke px-5 text-[17px] font-semibold text-txt-primary transition-colors duration-150 hover:bg-surface-card/50 cursor-pointer"
+      >
+        {theme === 'dark' ? (
+          <Sun className="h-6 w-6 shrink-0 text-txt-muted" strokeWidth={1.5} aria-hidden="true" />
+        ) : (
+          <Moon className="h-6 w-6 shrink-0 text-txt-muted" strokeWidth={1.5} aria-hidden="true" />
+        )}
+        {theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+      </button>
     </aside>
   )
 }

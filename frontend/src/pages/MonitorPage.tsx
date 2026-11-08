@@ -1,7 +1,7 @@
-import { AlertTriangle, CheckCircle2, Play, Square } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, HelpCircle, Info, Play, Square } from 'lucide-react'
 // Align all interface wrappers and view nodes directly to the design system blueprint
 import { TabPanel } from '../components/layout/TabPanel'
-import { Button, Badge, ProgressBar, ClickableCard } from '../components/ui'
+import { Button, Badge, TaskRow, ClickableCard } from '../components/ui'
 import type { AgentState } from '../lib/types'
 
 interface MonitorPageProps {
@@ -33,20 +33,25 @@ export default function MonitorPage({ agent, isBusy, onChangeModel: _onChangeMod
         <div className="flex items-center gap-8">
 
           {/* Centralized multi-variant Button instead of custom control hooks */}
+          {/* Red "Stop" while running, green "Start" while stopped, matching the Figma colours */}
           <Button
-            variant={isRunning ? 'destructive' : 'primary'}
+            variant={isRunning ? 'destructive' : 'secondary'}
             onClick={onToggleAgent}
             isLoading={isBusy}
-            className="h-[57px] px-6 text-[24px] flex items-center gap-3 rounded-[12px] font-bold"
+            className={
+              isRunning
+                ? "h-[78px] px-5 text-[32px] gap-3 rounded-[10px] font-bold border-[var(--status-error)]"
+                : "h-[78px] px-5 text-[32px] gap-3 rounded-[10px] font-bold bg-[var(--status-success-bg)] border-[var(--status-success-line)] text-[var(--status-success)] hover:bg-[var(--status-success-bg)] hover:brightness-110"
+            }
           >
             {isRunning ? (
               <>
-                <Square className="h-6 w-6 fill-current" aria-hidden="true" />
+                <Square className="h-8 w-8" strokeWidth={1.75} aria-hidden="true" />
                 <span>{isBusy ? 'Stopping...' : 'Stop Agent'}</span>
               </>
             ) : (
               <>
-                <Play className="h-6 w-6 fill-current" aria-hidden="true" />
+                <Play className="h-8 w-8" strokeWidth={1.75} aria-hidden="true" />
                 <span>{isBusy ? 'Starting...' : 'Start Agent'}</span>
               </>
             )}
@@ -54,40 +59,45 @@ export default function MonitorPage({ agent, isBusy, onChangeModel: _onChangeMod
 
           {/* High-contrast Badge component adapts styling variables automatically */}
           <div className="ml-auto">
-            <Badge variant={isRunning ? 'success' : 'neutral'} className="text-[18px] px-4 py-1.5 rounded-full capitalize font-semibold tracking-normal">
+            {/* Small status pill, as in the Figma design */}
+            <Badge variant={isRunning ? 'success' : 'neutral'} className="h-[38px] px-5 rounded-full text-[16px] font-normal tracking-normal shadow-none">
               {isRunning ? 'Running' : 'Idle'}
             </Badge>
           </div>
         </div>
 
         {/* System performance diagnostics section */}
-        <div className="mt-14 grid grid-cols-2 gap-10 pl-10 max-w-[800px]">
+        {/* Plain words ("Low", "Moderate") instead of percentages, for non-technical users */}
+        <div className="mt-14 grid grid-cols-2 gap-10 pl-20 max-w-[900px]">
           <div>
             <span className="block text-[28px] font-semibold text-txt-muted select-none">Processor use</span>
-            <span className="block text-[64px] font-bold tracking-tight text-white leading-none mt-4">{agent.processorUse}</span>
+            <span className="block text-[64px] font-bold leading-none text-txt-primary mt-5">{agent.processorUse}</span>
           </div>
           <div>
             <span className="block text-[28px] font-semibold text-txt-muted select-none">Memory use</span>
-            <span className="block text-[64px] font-bold tracking-tight text-white leading-none mt-4">{agent.memoryUse}</span>
+            <span className="block text-[64px] font-bold leading-none text-txt-primary mt-5">{agent.memoryUse}</span>
           </div>
         </div>
 
         {/* Real-time parser operations tracking */}
-        <h2 className="mt-14 font-semibold text-[28px] text-txt-muted select-none">Currently parsing</h2>
-        <div className="mt-4 max-w-[800px]">
+        <h2 className="mt-12 font-semibold text-[28px] text-txt-muted select-none">Currently parsing</h2>
+        <div className="mt-4">
           {agent.currentFile ? (
-            <div className="space-y-4 rounded-[12px] bg-surface-card/60 p-5 border border-stroke">
-              <div className="flex justify-between text-[24px] text-white font-mono">
-                <span>{agent.currentFile.name} — {agent.currentFile.progress}%</span>
-              </div>
-              {/* Hardware-accelerated transitions for tracking background stream metrics */}
-              <ProgressBar progress={agent.currentFile.progress} className="h-4 bg-surface" />
-            </div>
+            // Same navy-fill row as the Upload queue, just larger
+            // Says "processing" rather than a percentage, because the backend doesn't report exact progress yet
+            <TaskRow
+              size="lg"
+              title={`${agent.currentFile.name} — ${agent.currentFile.stage === 'waiting' ? 'saving' : 'analysing'}`}
+              subtitle={agent.currentFile.stage === 'waiting' ? 'Being saved' : 'Being checked for anomalies now'}
+              progress={agent.currentFile.progress}
+            />
           ) : (
             <p className="text-[22px] text-txt-muted">
-              {isRunning
-                ? 'All files are parsed. Upload more on the Upload & search page.'
-                : 'The agent is stopped, so nothing is being parsed right now.'}
+              {agent.connected === false
+                ? "Can't reach Anomalous's background service. Check that the server is running."
+                : isRunning
+                  ? 'All files are processed. Upload more on the Upload & search page.'
+                  : 'The agent is stopped. Press Start Agent to check new files again.'}
             </p>
           )}
         </div>
@@ -95,31 +105,43 @@ export default function MonitorPage({ agent, isBusy, onChangeModel: _onChangeMod
         {/* Sequential incident and threat alert log feed */}
         <h2 className="mt-14 font-semibold text-[28px] text-txt-muted select-none">Recent alerts</h2>
         {agent.recentAlerts.length === 0 ? (
-          <p className="mt-3 text-[22px] text-txt-muted">No alerts yet.</p>
+          <p className="mt-3 text-[22px] text-txt-muted">No results yet. Analysed log files will appear here.</p>
         ) : (
-          <div className="mt-4 space-y-5 max-w-[900px]">
+          <div className="mt-4 space-y-6">
             {agent.recentAlerts.map((alert) => {
-              const hasAnomalies = alert.anomalyCount > 0
+              const outcome = alert.outcome ?? 'checked'
+              const hasAnomalies = outcome === 'checked' && alert.anomalyCount > 0
+              // Plain-language result for each file
+              const resultText =
+                outcome === 'unsupported' ? 'format not supported yet'
+                : outcome === 'failed' ? "couldn't be checked"
+                : hasAnomalies ? `${alert.anomalyCount} ${alert.anomalyCount === 1 ? 'anomaly' : 'anomalies'}`
+                : 'clear'
               return (
-                /* ClickableCard links dashboard items into matching design row class filters */
+                // Outlined rows with a coloured icon, as in the Figma design
                 <ClickableCard
                   key={alert.sessionId}
                   onClick={() => onOpenAlertSession(alert.sessionId)}
                   showArrow={false}
-                  className={hasAnomalies ? "design-alert-row-error min-h-[85px] p-5" : "design-alert-row-success min-h-[85px] p-5"}
+                  className="min-h-[85px] rounded-[16px] bg-transparent px-5 py-0 hover:bg-surface-card/50"
                 >
-                  <div className="flex items-center gap-4 w-full text-white">
-                    {hasAnomalies ? (
-                      <AlertTriangle className="h-8 w-8 shrink-0 text-[var(--status-error-icon)]" strokeWidth={2} aria-hidden="true" />
+                  <div className="flex items-center gap-4 w-full">
+                    {/* Icon matches the result: warning, tick, or a neutral sign when the file can't be checked */}
+                    {outcome === 'unsupported' ? (
+                      <Info className="h-10 w-10 shrink-0 text-txt-muted" strokeWidth={1.25} aria-hidden="true" />
+                    ) : outcome === 'failed' ? (
+                      <HelpCircle className="h-10 w-10 shrink-0 text-txt-muted" strokeWidth={1.25} aria-hidden="true" />
+                    ) : hasAnomalies ? (
+                      <AlertTriangle className="h-10 w-10 shrink-0 text-[var(--status-error-icon)]" strokeWidth={1.25} aria-hidden="true" />
                     ) : (
-                      <CheckCircle2 className="h-8 w-8 shrink-0 text-[var(--status-success)]" strokeWidth={2} aria-hidden="true" />
+                      <CheckCircle2 className="h-10 w-10 shrink-0 text-[var(--status-success)]" strokeWidth={1.25} aria-hidden="true" />
                     )}
                     
-                    <span className="text-[24px] font-bold truncate flex-1">
-                      {alert.label} — {hasAnomalies ? `${alert.anomalyCount} anomalies` : 'clear'}
+                    <span className={`text-[32px] truncate flex-1 ${outcome === 'checked' ? '' : 'text-txt-muted'}`}>
+                      {alert.label} — {resultText}
                     </span>
                     
-                    <span className="shrink-0 text-[18px] text-white/80 font-medium">
+                    <span className="shrink-0 text-[18px] text-txt-muted">
                       {alert.timeAgo}
                     </span>
                   </div>
