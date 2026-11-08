@@ -30,7 +30,7 @@ export interface SlashCommand {
   args: { name: string; kind: ArgKind; optional?: boolean }[]
   summary: string // shown in the suggestions list
   example: string
-  tool: RouterTool
+  tool: RouterTool | 'local' // 'local' commands run in the app and never reach the backend
 }
 
 export const SLASH_COMMANDS: SlashCommand[] = [
@@ -84,6 +84,22 @@ export const SLASH_COMMANDS: SlashCommand[] = [
     summary: 'Show the start of a log file and what it records',
     example: '/read raw_simulated_hdfs.log',
     tool: 'read_vault_file',
+  },
+  {
+    name: '/help',
+    aliases: ['/commands'],
+    args: [],
+    summary: 'Show all commands',
+    example: '/help',
+    tool: 'local',
+  },
+  {
+    name: '/clear',
+    aliases: ['/new'],
+    args: [],
+    summary: 'Start a new chat',
+    example: '/clear',
+    tool: 'local',
   },
 ]
 
@@ -207,10 +223,16 @@ function requestFor(p: ParsedCommand): string {
       return p.file ? `Find lines about "${p.query}" in "${p.file}".` : `Find lines about "${p.query}".`
     case 'read_vault_file':
       return `Show the raw text at the start of the log file "${p.file}".`
+    case 'local':
+      return ''
   }
 }
 
-/** Builds the message sent to the backend for a checked command. */
+/**
+ * Builds the message sent to the backend for a checked command: the request, then the exact tool call.
+ * Keep it this short. The small router model reads the whole message, and extra instructions
+ * (tested: a plain-English answer guide) made it skip the tool and answer without any log data.
+ */
 export function buildCommandMessage(p: ParsedCommand): string {
   return `${requestFor(p)}\nTool call to use: ${toolCallFor(p)}`
 }
@@ -226,11 +248,11 @@ export function buildScopedQuestion(question: string, scopeFile: string): string
 
 export interface Suggestion {
   id: string
-  kind: 'command' | 'file' | 'block' | 'hint' // 'hint' is a tip only, it can't be chosen
-  label: string // main text, e.g. "/check" or a file name
-  detail?: string // extra info, e.g. "<file.log>" or where a block id came from
+  kind: 'command' | 'file' | 'block' | 'hint' 
+  label: string 
+  detail?: string 
   description?: string
-  insertText?: string // what the input becomes when this is chosen
+  insertText?: string 
 }
 
 export interface SuggestionContext {
@@ -254,7 +276,7 @@ export function getSuggestions(input: string, ctx: SuggestionContext): Suggestio
   if (!hasSpace) {
     const typed = input.toLowerCase()
     const exact = findCommand(typed)
-    if (exact && exact.args.length === 0) return [] // e.g. "/files" is complete, Enter sends it
+    if (exact && exact.args.length === 0) return [] 
     return SLASH_COMMANDS
       .filter((c) => c.name.startsWith(typed) || c.aliases.some((a) => a.startsWith(typed)))
       .map((c) => ({

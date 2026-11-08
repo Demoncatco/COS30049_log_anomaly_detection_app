@@ -14,6 +14,7 @@ import { runAnalysis, searchSessions } from '../services/api'
 import type { QueueItem } from '../lib/types'
 import { buildCommandMessage, buildScopedQuestion, findCommand, getSuggestions, isSlashCommand, parseCommand, LOG_FILE_PATTERN } from '../lib/slashCommands'
 import type { Suggestion } from '../lib/slashCommands'
+import { splitForDisplay } from '../lib/chatDisplay'
 
 const SUGGESTIONS_ID = 'chat-command-suggestions'
 const BLOCK_ID_IN_TEXT = /blk_-?[0-9]{1,20}/g
@@ -123,6 +124,20 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
   const highlightedSuggestion = highlighted >= 0 ? choosable[highlighted] : undefined
   const highlightedPosition = highlightedSuggestion ? suggestions.indexOf(highlightedSuggestion) : -1
 
+  // Example commands shown on the empty chat screen, using a real file name when there is one
+  const exampleFile = scopeFile && logFiles.includes(scopeFile) ? scopeFile : logFiles[0]
+  const exampleCommands = [
+    { text: '/files', label: '/files', tip: 'See the stored log files' },
+    { text: exampleFile ? `/check ${exampleFile}` : '/check ', label: exampleFile ? `/check ${exampleFile}` : '/check', tip: 'Check a file for anomalies' },
+    { text: '/search error', label: '/search error', tip: 'Find where something happened' },
+    { text: '/', label: '/help', tip: 'See all commands' },
+  ]
+  // Puts an example into the input (without sending), so the user can see it and press Enter
+  const applyExample = (text: string) => {
+    handleInputChange(text)
+    document.getElementById('registry-chat-input')?.focus()
+  }
+
   // Just keep what the user types; commands are only turned into requests when sent
   const handleInputChange = (value: string) => {
     setInputVal(value)
@@ -170,6 +185,16 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
       const parsed = parseCommand(text, logFiles, scopeFile)
       if (!parsed.ok) {
         setCommandHint(parsed.message)
+        return
+      }
+      // Commands that run here in the app, without asking the backend
+      if (parsed.value.command.name === '/help') {
+        handleInputChange('/') // opens the full command list
+        return
+      }
+      if (parsed.value.command.name === '/clear') {
+        clearHistory()
+        handleInputChange('')
         return
       }
       // The bubble shows what the user typed; the backend gets the full request with the exact tool call
@@ -224,8 +249,23 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
             <p className="text-[32px] font-bold text-txt-primary">Ask Anomalous about your log files</p>
             <p className="max-w-[560px] text-[20px] text-txt-muted leading-relaxed">
               Pick a log file above to ask about that file, or leave it on "All log files" for a general question.
-              Type / to see quick commands, like /check to look for anomalies.
+              Or try a quick command:
             </p>
+            {/* Clickable examples help new users get started */}
+            <div className="mt-2 flex max-w-[760px] flex-wrap justify-center gap-3">
+              {exampleCommands.map((ex) => (
+                <button
+                  key={ex.label}
+                  type="button"
+                  onClick={() => applyExample(ex.text)}
+                  title={ex.tip}
+                  className="rounded-[12px] border border-stroke px-4 py-2.5 text-left transition hover:bg-surface-card focus-visible:outline-2 focus-visible:outline-accent cursor-pointer"
+                >
+                  <span className="block font-mono text-[16px] font-semibold text-txt-primary">{ex.label}</span>
+                  <span className="block text-[14px] text-txt-muted">{ex.tip}</span>
+                </button>
+              ))}
+            </div>
           </div>
         ) : (
           <div className="mx-auto max-w-[900px] space-y-5">
@@ -252,6 +292,27 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
                 )
               }
 
+              // Plain-word version for users; the technical part (prompt dump, tool names) is folded away
+              const { shown, technical } = splitForDisplay(msg.content, msg.modelSource)
+              const markdownParts = {
+                pre: ({ children }: any) => <div className="my-3 w-full overflow-hidden rounded-lg">{children}</div>,
+                code: ({ className, children, ...props }: any) => {
+                  const codeString = String(children).replace(/\n$/, '')
+                  if (className) {
+                    return <CodeBlock code={codeString} language={className.replace('language-', '')} />
+                  }
+                  return (
+                    <code className="rounded bg-surface border border-stroke px-1.5 py-0.5 font-mono text-[15px] text-txt-primary" {...props}>
+                      {children}
+                    </code>
+                  )
+                },
+                ul: ({ children }: any) => <ul className="my-2 list-disc space-y-1.5 pl-6">{children}</ul>,
+                ol: ({ children }: any) => <ol className="my-2 list-decimal space-y-1.5 pl-6">{children}</ol>,
+                p: ({ children }: any) => <p className="mb-2.5 last:mb-0 leading-relaxed">{children}</p>,
+                strong: ({ children }: any) => <strong className="font-bold">{children}</strong>,
+              }
+
               return (
                 <div key={msg.id} className="rounded-[16px] bg-surface-card p-5 text-[18px] leading-relaxed text-txt-primary">
                   
@@ -259,38 +320,22 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
                   {msg.modelSource && (
                     // Small label showing which AI step wrote this part (finding files, or writing the answer)
                     <div className="mb-3 text-[14px] font-semibold text-txt-muted">
-                      {msg.modelSource === 'router' ? 'Finding the right files' : 'Answer'}
+                      {/* The backend sends "ROUTER" / "PARSER", so compare without caring about capitals */}
+                      {msg.modelSource?.toLowerCase() === 'router' ? 'Finding the right files' : 'Answer'}
                     </div>
                   )}
 
-                  {/* Safely inject streaming Markdown blocks alongside native CodeBlock primitives */}
-                  <ReactMarkdown
-                    components={{
-                      pre: ({ children }) => <div className="my-3 w-full overflow-hidden rounded-lg">{children}</div>,
-                      code: ({ className, children, ...props }) => {
-                        const codeString = String(children).replace(/\n$/, '')
-                        if (className) {
-                          return (
-                            <CodeBlock 
-                              code={codeString} 
-                              language={className.replace('language-', '')} 
-                            />
-                          )
-                        }
-                        return (
-                          <code className="rounded bg-surface border border-stroke px-1.5 py-0.5 font-mono text-[15px] text-txt-primary" {...props}>
-                            {children}
-                          </code>
-                        )
-                      },
-                      ul: ({ children }) => <ul className="my-2 list-disc space-y-1.5 pl-6">{children}</ul>,
-                      ol: ({ children }) => <ol className="my-2 list-decimal space-y-1.5 pl-6">{children}</ol>,
-                      p: ({ children }) => <p className="mb-2.5 last:mb-0 leading-relaxed">{children}</p>,
-                      strong: ({ children }) => <strong className="font-bold">{children}</strong>,
-                    }}
-                  >
-                    {msg.content}
-                  </ReactMarkdown>
+                  <ReactMarkdown components={markdownParts}>{shown}</ReactMarkdown>
+
+                  {/* Hidden by default: useful for developers, noise for everyday users */}
+                  {technical && (
+                    <details className="mt-3 rounded-[10px] border border-dotted border-stroke px-4 py-2 text-[15px] text-txt-muted">
+                      <summary className="cursor-pointer select-none font-semibold">Technical details</summary>
+                      <div className="mt-2 text-[14px]">
+                        <ReactMarkdown components={markdownParts}>{technical}</ReactMarkdown>
+                      </div>
+                    </details>
+                  )}
                 </div>
               )
             })}
