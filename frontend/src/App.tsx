@@ -8,12 +8,16 @@ import UploadPage from './pages/UploadPage'
 import ResultsPage from './pages/ResultsPage'
 import MonitorPage from './pages/MonitorPage'
 import ChatPage from './pages/ChatPage'
+import StartingPage from './pages/StartingPage'
 
 // Model switching (kept for a future settings panel)
 import { setAgentModel } from './services/api'
 
 // Gathers backend status, current file and recent results for the Monitor page and sidebar
 import { useAgentMonitor } from './hooks/useAgentMonitor'
+
+// Holds the app on a "Starting Anomalous" page until the backend answers
+import { useBackendReady } from './hooks/useBackendReady'
 
 // Centralized design system token sheets and global input sanitization base layers
 import './styles/index.css'
@@ -24,6 +28,9 @@ import { useTheme } from './hooks/useTheme'
 export default function App() {
   // Establish current runtime color preferences on a single document tree layer
   const { theme, toggleTheme } = useTheme()
+
+  // Wait for the backend before showing the pages, so their first requests don't fail
+  const { ready: backendReady, waitedSec } = useBackendReady()
 
   // Synchronize system navigation states with unified layout router keys
   const [activePage, setActivePage] = useState<PageId>('upload')
@@ -116,6 +123,9 @@ export default function App() {
       content: <ChatPage refreshSignal={sessionsRefreshSignal} />
     }
   ]
+
+  // Every hook above has run, so it's safe to return early here
+  if (!backendReady) return <StartingPage waitedSec={waitedSec} />
 
   return (
     /* 
