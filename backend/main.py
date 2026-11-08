@@ -32,6 +32,10 @@ from api.events import start_vault_watcher, stop_vault_watcher
 from api.analysis import router as analysis_router
 from core.limits import BodySizeLimitMiddleware
 
+from core.console import make_console_utf8_safe
+
+# Before any handler is created, so emoji in log lines can't crash a Windows console
+make_console_utf8_safe()
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("API")
 
@@ -443,3 +447,4 @@ async def agentic_chat_token_stream(request: ChatRequest):
             yield f"data: [STREAM_ERROR]\n\n"
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")
+    

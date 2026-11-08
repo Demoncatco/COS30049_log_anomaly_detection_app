@@ -1,5 +1,3 @@
-# tools/cli_server.py
-# 
 # Pluggable server analytics infrastructure manager.
 # Dynamically scales web workers and handles secure, sandboxed path validation.
 
@@ -33,6 +31,8 @@ console = Console()
 # Resolve Windows background creation safely
 # This requires a DETACHED_PROCESS flag fallback
 SUBPROCESS_CREATION_FLAGS = 0 if os.name != "nt" else 0x00000008
+# UTF-8 mode for the backend, so emoji in log lines can't crash on a Windows code page
+BACKEND_ENV = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
 
 
 def verify_execution_cwd() -> None:
@@ -147,7 +147,7 @@ def start_dual_stack(
 
         if uvicorn_bin.exists():
             cmd = f'"{uvicorn_bin}" main:app --host {host} --port {port} --reload --reload-exclude tools'
-            p_back = subprocess.Popen(cmd, shell=True, cwd=str(BACKEND_ROOT))
+            p_back = subprocess.Popen(cmd, shell=True, cwd=str(BACKEND_ROOT), env=BACKEND_ENV)
             active_processes.append(p_back)
             
             # Non-blocking async loop hook to wait for the backend process without locking threads
@@ -202,7 +202,7 @@ def start_server(
     uvicorn_bin = get_uvicorn_binary()
     if uvicorn_bin.exists():
         cmd = f'"{uvicorn_bin}" main:app --host {host} --port {port} --workers {workers} --reload --reload-exclude tools'
-        proc = subprocess.Popen(cmd, shell=True, cwd=str(BACKEND_ROOT))
+        proc = subprocess.Popen(cmd, shell=True, cwd=str(BACKEND_ROOT), env=BACKEND_ENV)
         
         try:
             proc.wait()
