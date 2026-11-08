@@ -38,19 +38,24 @@ export default function ChatPage({ refreshSignal }: ChatPageProps) {
   const [flaggedBlocks, setFlaggedBlocks] = useState<Record<string, string[]>>({})
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
-  // Fetch updated log files catalog to track which data blocks remain available for conversation
+  // Reload the stored files whenever another tab says the list changed (upload finished indexing, or a delete)
   useEffect(() => {
-    searchSessions().then((list) => {
-      setSessions(list)
-      // Match target paths using file_path/relative_file_path
-      setScopeId((current) => {
-        const matchesExist = list.some((s) => {
-          const pathKey = s.file_path || (s as any).relative_file_path || '';
-          return pathKey === current;
-        });
-        return current === 'all' || matchesExist ? current : 'all';
+    let cancelled = false
+    searchSessions()
+      .then((list) => {
+        if (cancelled) return
+        setSessions(list)
+        // Forget flagged block ids from before, in case a file was replaced or removed
+        setFlaggedBlocks({})
+        // Keep the "Ask about" choice only if that file is still in the dropdown (i.e. still indexed)
+        setScopeId((current) => {
+          if (current === 'all') return current
+          const stillListed = list.some((s) => !!(s as any).uuid && (s.file_path || (s as any).relative_file_path || '') === current)
+          return stillListed ? current : 'all'
+        })
       })
-    })
+      .catch(() => {}) // backend offline: keep the current list, the next refresh will try again
+    return () => { cancelled = true }
   }, [refreshSignal])
 
   // Keep the viewport layout scrolled forward naturally whenever new text streaming chunks arrive

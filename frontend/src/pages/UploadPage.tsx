@@ -3,7 +3,7 @@
 // Workspace File Ingestion & Discovery Page Module.
 // Coordinates local disk uploads with asynchronous backend pipeline validation polling queues.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 // Import structural and atomic design system components from the core registry
 import { TabPanel } from '../components/layout/TabPanel'
 import { Dropzone, SearchBar, TaskQueue, TaskRow, ClickableCard, ResizableSplitter } from '../components/ui'
@@ -16,6 +16,8 @@ interface UploadPageProps {
   refreshSignal: number
   // Anomaly result for each file (same as the Monitor page), keyed by file path
   fileChecks?: Record<string, FileCheck>
+  // Called when a file finishes indexing (or disappears), so other tabs can reload their file lists
+  onIndexedFilesChange?: () => void
 }
 
 // Lets long file names wrap after "_" or "." (e.g. "raw_simulated_" / "hdfs.log") instead of mid-word
@@ -44,9 +46,27 @@ function describeCheck(check: FileCheck | undefined, filePath: string): { tone: 
 // Background polling frequency (3 seconds) for responsive status updates
 const QUEUE_POLL_MS = 3000
 
-export default function UploadPage({ onOpenSession, refreshSignal, fileChecks = {} }: UploadPageProps) {
+export default function UploadPage({ onOpenSession, refreshSignal, fileChecks = {}, onIndexedFilesChange }: UploadPageProps) {
   const [queue, setQueue] = useState<QueueItem[]>([])
   const [query, setQuery] = useState<string>('')
+
+  // Which files were fully indexed at the last poll, so we only notify when that set actually changes
+  const indexedSignature = useRef<string | null>(null)
+  const onIndexedChangeRef = useRef(onIndexedFilesChange)
+  onIndexedChangeRef.current = onIndexedFilesChange
+
+  // The Upload page polls every few seconds even when hidden, so it is the one place that notices
+  // a new upload finishing. Other tabs (Chat's "Ask about" list) only reload when told to.
+  const noteIndexedFiles = (list: QueueItem[], notify = true) => {
+    const signature = list
+      .filter((f) => f.uuid !== null && f.uuid !== undefined)
+      .map((f) => `${f.file_path || (f as any).relative_file_path || ''}:${f.uuid}`)
+      .sort()
+      .join('|')
+    const previous = indexedSignature.current
+    indexedSignature.current = signature
+    if (notify && previous !== null && previous !== signature) onIndexedChangeRef.current?.()
+  }
 
   // Automatically check the background server logs directory for workspace updates
   useEffect(() => {
@@ -56,7 +76,9 @@ export default function UploadPage({ onOpenSession, refreshSignal, fileChecks = 
     const load = () => {
       searchSessions()
         .then((q) => {
-          if (!cancelled) setQueue(q)
+          if (cancelled) return
+          setQueue(q)
+          noteIndexedFiles(q)
         })
         .catch((err) => {
           console.warn("Backend server connection dropped. Halting file upload polling matrix.", err)
@@ -80,7 +102,14 @@ export default function UploadPage({ onOpenSession, refreshSignal, fileChecks = 
 
   // Explicitly sync the workspace whenever a file is uploaded or deleted upstream
   useEffect(() => {
-    searchSessions().then(setQueue).catch(() => {})
+    // Another tab already knows about this change, so just record it (no need to notify back)
+    searchSessions()
+      .then((q) => {
+        setQueue(q)
+        noteIndexedFiles(q, false)
+      })
+      .catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshSignal])
 
   // Intercepts locally dragged/selected user text logs and commits them to disk securely

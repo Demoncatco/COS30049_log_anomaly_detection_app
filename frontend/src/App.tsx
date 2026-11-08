@@ -32,7 +32,7 @@ export default function App() {
   const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null)
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null)
 
-  // Bumping this signal token variable tells background tabs to sync records when data deletes
+  // Bumping this signal tells the other tabs to reload their file lists (after an upload finishes indexing, or a delete)
   const [sessionsRefreshSignal, setSessionsRefreshSignal] = useState(0)
 
   // Backend status, current file and recent results. Re-checks straight away when a file is deleted.
@@ -46,6 +46,11 @@ export default function App() {
     setSelectedFilePath(relativeFilePath)
     setSelectedBlockId(null)
     setActivePage('results')
+  }, [])
+
+  // A file finished indexing (or was removed): tell the other tabs to reload their file lists
+  const handleIndexedFilesChange = useCallback(() => {
+    setSessionsRefreshSignal((n) => n + 1)
   }, [])
 
   const goToUpload = useCallback(() => {
@@ -66,7 +71,14 @@ export default function App() {
   const dashboardTabs = [
     {
       id: 'upload',
-      content: <UploadPage onOpenSession={openSession} refreshSignal={sessionsRefreshSignal} fileChecks={fileChecks} />
+      content: (
+        <UploadPage
+          onOpenSession={openSession}
+          refreshSignal={sessionsRefreshSignal}
+          fileChecks={fileChecks}
+          onIndexedFilesChange={handleIndexedFilesChange}
+        />
+      )
     },
     {
       id: 'results',
