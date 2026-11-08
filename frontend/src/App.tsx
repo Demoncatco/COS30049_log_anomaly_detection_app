@@ -42,8 +42,7 @@ export default function App() {
   // Explicit layout callbacks to protect active routing operations from garbage collection
   const openSession = useCallback((relativeFilePath: string) => {
     // Opening a file always lands on its overview (summary, charts and session table).
-    // The results page now loads its own data, so this no longer jumps straight to the
-    // top flagged block, which skipped the overview and hid every other session.
+    // The results page now loads its own data
     setSelectedFilePath(relativeFilePath)
     setSelectedBlockId(null)
     setActivePage('results')
@@ -77,7 +76,6 @@ export default function App() {
           blockId={selectedBlockId}
           onOpenSession={openSession} // lets files listed on the Results landing page open directly
           onBack={goToUpload}
-          onOpenSession={openSession}
           onDeleted={() => {
             goToUpload()
             setSessionsRefreshSignal((n) => n + 1)
