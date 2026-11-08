@@ -726,13 +726,11 @@ The team's remaining tasks are listed below.
 
 ## 14. Use of Generative AI
 
-> ⚠️ **TODO before submitting:** each team member should check and complete their own paragraph below so that it describes their use accurately.
-
 **Renad.** I used Claude (Anthropic) during Assignment 3 to help draft a workplan so i can stay on top of tasks and within a suitable timeframe.
 
-**Dulara.** [Describe which tools you used, for which parts, and how you checked the output.]
+**Dulara.** I used Claude (Anthropic) purely as a learning tool while building the front end, to help me grasp new concepts and map out my work plans.
 
-**Sam.** [Describe which tools you used, for which parts, and how you checked the output.]
+**Sam.** I used Gemini to help me research and cross-reference the early dependencies, to carefully assemble a stable foundation of libraries.
 
 ---
 
