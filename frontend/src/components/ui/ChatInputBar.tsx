@@ -18,6 +18,10 @@ interface ChatInputBarProps {
   placeholder?: string
   /** Structural class extension hooks for broad external grid adjustments */
   className?: string
+  /** Runs before the input's own key handling (e.g. arrow keys for suggestions). Call e.preventDefault() to stop the default. */
+  onKeyDown?: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void
+  /** Extra attributes for the text box, e.g. aria attributes that link it to a suggestion list */
+  inputProps?: React.TextareaHTMLAttributes<HTMLTextAreaElement>
 }
 
 /**
@@ -32,7 +36,9 @@ export function ChatInputBar({
   isProcessing,
   onAbort,
   placeholder = 'Ask about your log files...',
-  className
+  className,
+  onKeyDown,
+  inputProps
 }: ChatInputBarProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -53,6 +59,10 @@ export function ChatInputBar({
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // Let the page handle the key first (e.g. choosing a suggestion); stop here if it did
+    onKeyDown?.(e)
+    if (e.defaultPrevented) return
+
     // Intercept standalone Enter keyboard strikes safely while allowing multi-line shifts
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
@@ -76,6 +86,7 @@ export function ChatInputBar({
           Message
         </label>
         <textarea
+          {...inputProps}
           id="registry-chat-input"
           ref={textareaRef}
           value={value}

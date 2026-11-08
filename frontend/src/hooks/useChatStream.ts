@@ -6,6 +6,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
+import { stripTelemetry } from '../lib/chatDisplay';
 
 // Point directly to the central gateway API server url
 const STREAM_API_URL = 'http://127.0.0.1:8000/api/chat/stream';
@@ -98,8 +99,10 @@ export function useChatStream() {
     const sanitizedHistory = chatHistory.length > 0 
       ? chatHistory
           .filter(msg => msg.content && msg.content.trim() !== '' && msg.role !== 'error')
-          // Send the full request the backend saw earlier, not the short text shown in the bubble
-          .map(msg => ({ role: msg.role, content: msg.sentContent ?? msg.content }))
+          // Send the full request the backend saw earlier, not the short text shown in the bubble.
+          // Drop the large telemetry block from earlier answers, so it isn't fed back to the models.
+          .map(msg => ({ role: msg.role, content: msg.role === 'assistant' ? stripTelemetry(msg.content) : (msg.sentContent ?? msg.content) }))
+          .filter(msg => msg.content.trim() !== '')
       : [];
 
     try {
@@ -131,7 +134,7 @@ export function useChatStream() {
             throw new Error('Local inference engine collapsed during generation loop.');
           }
 
-          // Split off the source header prefix (e.g. "router:" or "parser:") from the raw content
+          // Split off the source header prefix from the raw content
           const separatorIndex = ev.data.indexOf(':');
           if (separatorIndex === -1) return;
 
